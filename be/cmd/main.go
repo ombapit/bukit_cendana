@@ -48,6 +48,7 @@ func main() {
 		&models.Pengumuman{},
 		&models.PengumumanKategori{},
 		&models.ActivityLog{},
+		&models.Surat{},
 		&models.IPLPaymentReq{},
 		&models.PenerimaQurban{},
 		&models.AnggotaKeluarga{},
@@ -76,6 +77,7 @@ func main() {
 	penerimaQurbanRepo := repositories.NewPenerimaQurbanRepository(db)
 	anggotaKeluargaRepo := repositories.NewAnggotaKeluargaRepository(db)
 	activityLogRepo := repositories.NewActivityLogRepository(db)
+	suratRepo := repositories.NewSuratRepository(db)
 
 	// Initialize services
 	authService := services.NewAuthService(userRepo, rdb, cfg)
@@ -94,6 +96,7 @@ func main() {
 	penerimaQurbanService := services.NewPenerimaQurbanService(penerimaQurbanRepo)
 	anggotaKeluargaService := services.NewAnggotaKeluargaService(anggotaKeluargaRepo)
 	activityLogService := services.NewActivityLogService(activityLogRepo)
+	suratService := services.NewSuratService(suratRepo)
 
 	// Generate QR codes for existing warga that don't have one yet
 	wargaService.SeedQRCodes()
@@ -114,6 +117,7 @@ func main() {
 	qurbanHandler := handlers.NewQurbanHandler(qurbanService)
 	penerimaQurbanHandler := handlers.NewPenerimaQurbanHandler(penerimaQurbanService)
 	activityLogHandler := handlers.NewActivityLogHandler(activityLogService)
+	suratHandler := handlers.NewSuratHandler(suratService)
 
 	// Setup Gin
 	if cfg.AppEnv == "production" {
@@ -135,7 +139,7 @@ func main() {
 	})
 
 	// Setup routes
-	routes.Setup(r, cfg, authHandler, userHandler, roleHandler, permHandler, menuHandler, wargaHandler, anggotaKeluargaHandler, iplHandler, iplPaymentHandler, financeHandler, pengumumanHandler, pengumumanKategoriHandler, qurbanHandler, penerimaQurbanHandler, activityLogHandler, authService)
+	routes.Setup(r, cfg, authHandler, userHandler, roleHandler, permHandler, menuHandler, wargaHandler, anggotaKeluargaHandler, iplHandler, iplPaymentHandler, financeHandler, pengumumanHandler, pengumumanKategoriHandler, qurbanHandler, penerimaQurbanHandler, activityLogHandler, suratHandler, authService)
 
 	// Start server
 	addr := fmt.Sprintf(":%s", cfg.AppPort)

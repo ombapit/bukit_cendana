@@ -34,6 +34,29 @@ body {
   overflow-x: hidden;
 }
 
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Surat detail modal: restore a compact card-based reading layout. */
+.fixed.inset-0 .space-y-3 > div {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+
+.fixed.inset-0 .space-y-3 > div > p {
+  margin-top: 0.35rem;
+}
+
+/* Keep editable fields in modals compact by default. */
+
 /* Keep native select controls readable in both color modes. */
 select {
   color-scheme: light;
@@ -47,12 +70,15 @@ select optgroup {
 
 .dark select {
   color-scheme: dark;
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .dark select option,
 .dark select optgroup {
-  background-color: #1e293b;
-  color: #f1f5f9;
+  background-color: #1e293b !important;
+  color: #f1f5f9 !important;
 }
 
 /* Light mode gradient background */

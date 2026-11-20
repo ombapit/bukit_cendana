@@ -30,6 +30,7 @@ import type {
   PengambilanQurban,
   PenerimaQurban,
   ActivityLog,
+  Surat,
 } from "@/types";
 
 // ============ Auth ============
@@ -288,6 +289,17 @@ export const activityLogService = {
       user_agent: navigator.userAgent,
       referer: document.referrer,
     }),
+};
+
+export const suratService = {
+  create: (data: unknown) => api.post<APIResponse<Surat>>("/surat", data, data instanceof FormData ? { headers: { "Content-Type": "multipart/form-data" } } : undefined),
+  getAll: (page = 1, limit = 20, status = "", jenis = "", search = "", dateFrom = "", dateTo = "") => {
+    const p = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (status) p.set("status", status); if (jenis) p.set("jenis_surat", jenis); if (search) p.set("search", search); if (dateFrom) p.set("date_from", dateFrom); if (dateTo) p.set("date_to", dateTo);
+    return api.get<APIResponse<Surat[]>>(`/surat?${p.toString()}`);
+  },
+  updateStatus: (id: string, status: string, catatan_admin = "") => api.put<APIResponse<Surat>>(`/surat/${id}/status`, { status, catatan_admin }),
+  update: (id: string, data: Partial<Surat> | FormData) => api.put<APIResponse<Surat>>(`/surat/${id}`, data, data instanceof FormData ? { headers: { "Content-Type": "multipart/form-data" } } : undefined),
 };
 
 // ============ Penerima Qurban ============

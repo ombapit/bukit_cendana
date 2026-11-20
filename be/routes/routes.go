@@ -29,6 +29,7 @@ func Setup(
 	qurbanHandler *handlers.QurbanHandler,
 	penerimaQurbanHandler *handlers.PenerimaQurbanHandler,
 	activityLogHandler *handlers.ActivityLogHandler,
+	suratHandler *handlers.SuratHandler,
 	authService *services.AuthService,
 ) {
 	// Swagger
@@ -58,6 +59,7 @@ func Setup(
 
 	// === Public: Activity log (no auth — fired by public page visits) ===
 	api.POST("/activity-logs", activityLogHandler.Create)
+	api.POST("/surat", suratHandler.Create)
 
 	// === Public: Anggota Keluarga (read-only) ===
 	api.GET("/anggota-keluarga", anggotaHandler.FindAll)
@@ -185,6 +187,9 @@ func Setup(
 
 		// === Activity Logs (admin view) ===
 		protected.GET("/activity-logs", middleware.RBACMiddleware(authService, "activity_log.view"), activityLogHandler.FindAll)
+		protected.GET("/surat", middleware.RBACMiddleware(authService, "surat.view"), suratHandler.FindAll)
+		protected.PUT("/surat/:id", middleware.RBACMiddleware(authService, "surat.approve"), suratHandler.Update)
+		protected.PUT("/surat/:id/status", middleware.RBACMiddleware(authService, "surat.approve"), suratHandler.UpdateStatus)
 
 		// === Menus (requires menu permissions) ===
 		menus := protected.Group("/menus")

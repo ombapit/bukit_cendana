@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Users, FileText, Bell, CreditCard } from "lucide-react";
+import { Users, FileText, Bell, CreditCard, Mail } from "lucide-react";
 import { PublicNavbar } from "@/components/public-navbar";
 import { PublicFooter } from "@/components/public-footer";
 import { useLocale } from "@/contexts/locale-context";
@@ -34,6 +34,7 @@ export default function LandingPage() {
     { icon: Users, title: t.landing.features.warga.title, desc: t.landing.features.warga.desc, href: "/warga" },
     { icon: Bell, title: t.landing.features.pengumuman.title, desc: t.landing.features.pengumuman.desc, href: "/pengumuman" },
     { icon: FileText, title: t.landing.features.laporan.title, desc: t.landing.features.laporan.desc, href: "/laporan" },
+    { icon: Mail, title: "Surat Menyurat", desc: "Ajukan surat administrasi RT", href: "/surat" },
     { icon: CreditCard, title: "Bayar IPL", desc: "Bayar iuran IPL secara online", href: "/bayar-ipl" },
   ];
 
