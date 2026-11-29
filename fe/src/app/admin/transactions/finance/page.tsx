@@ -15,7 +15,7 @@ import {
   ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Wallet, FileDown,
 } from "lucide-react";
 
-const KATEGORI_LIST = ["IPL", "Operasional", "Keamanan", "Kebersihan", "Perawatan", "Lain-lain"];
+const KATEGORI_LIST = ["IPL", "Operasional", "Keamanan", "Kebersihan", "Perawatan", "Lapak", "Kasbon", "Lain-lain"];
 
 const inputClass = "w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500";
 const fileInputClass = "w-full text-sm text-gray-700 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:bg-red-700/10 file:text-red-700 dark:file:text-red-400 dark:file:bg-red-700/20 hover:file:bg-red-700/20 cursor-pointer";
@@ -96,12 +96,12 @@ function isRoutineExpense(r: Finance): boolean {
   ].some((key) => text.includes(key));
 }
 
-async function getAllFinanceForRange(search: string, dateFrom: string, dateTo: string, metodePembayaran = ""): Promise<Finance[]> {
+async function getAllFinanceForRange(search: string, dateFrom: string, dateTo: string, metodePembayaran = "", kategori = ""): Promise<Finance[]> {
   const limit = 100;
   let page = 1;
   const all: Finance[] = [];
   while (true) {
-    const res = await financeService.getAll(page, limit, search, dateFrom, dateTo, metodePembayaran);
+    const res = await financeService.getAll(page, limit, search, dateFrom, dateTo, metodePembayaran, kategori);
     const rows = res.data?.data || [];
     all.push(...rows);
     const totalPages = res.data?.meta?.total_pages || 1;
@@ -124,6 +124,7 @@ export default function FinancePage() {
   const [dateFrom, setDateFrom] = useState(firstOfMonthStr);
   const [dateTo, setDateTo] = useState(todayStr);
   const [filterMetodePembayaran, setFilterMetodePembayaran] = useState("");
+  const [filterKategori, setFilterKategori] = useState("");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -165,7 +166,7 @@ export default function FinancePage() {
   const handleExport = async () => {
     setExporting(true);
     try {
-      const all = await getAllFinanceForRange(debouncedSearch, dateFrom, dateTo, filterMetodePembayaran);
+      const all = await getAllFinanceForRange(debouncedSearch, dateFrom, dateTo, filterMetodePembayaran, filterKategori);
       const suffix = dateFrom && dateTo ? `_${dateFrom}_sd_${dateTo}` : "";
       const rows = all.map((r, i) => ({
         "No": i + 1,
@@ -242,7 +243,7 @@ export default function FinancePage() {
       };
       const normalizeIncome = (r: Finance): string => {
         const text = `${r.nama_transaksi} ${r.deskripsi} ${r.kategori} ${r.referensi_tipe}`.toLowerCase();
-        if (text.includes("kasbon") && (text.includes("security") || text.includes("satpam") || text.includes("keamanan"))) return "Pembayaran Kasbon Security";
+        if (text.includes("kasbon")) return "Penerimaan Kasbon";
         if (text.includes("lapak")) return "Penerimaan Lapak";
         if (r.referensi_tipe === "ipl" || text.includes("ipl") || text.includes("iuran")) return "Iuran Bulanan Warga (IPL)";
 
@@ -388,14 +389,14 @@ export default function FinancePage() {
     return () => clearTimeout(t);
   }, [search]);
 
-  useEffect(() => { setPage(1); }, [dateFrom, dateTo, filterMetodePembayaran]);
+  useEffect(() => { setPage(1); }, [dateFrom, dateTo, filterMetodePembayaran, filterKategori]);
 
   const fetchRecords = useCallback(async () => {
     setLoading(true);
     try {
       const [listRes, sumRes] = await Promise.all([
-        financeService.getAll(page, limit, debouncedSearch, dateFrom, dateTo, filterMetodePembayaran),
-        financeService.getSummary(dateFrom, dateTo, filterMetodePembayaran),
+        financeService.getAll(page, limit, debouncedSearch, dateFrom, dateTo, filterMetodePembayaran, filterKategori),
+        financeService.getSummary(dateFrom, dateTo, filterMetodePembayaran, filterKategori),
       ]);
       const body = listRes.data;
       setRecords(body?.data || []);
@@ -406,7 +407,7 @@ export default function FinancePage() {
       setRecords([]);
     }
     setLoading(false);
-  }, [page, debouncedSearch, dateFrom, dateTo, filterMetodePembayaran]);
+  }, [page, debouncedSearch, dateFrom, dateTo, filterMetodePembayaran, filterKategori]);
 
   useEffect(() => { fetchRecords(); }, [fetchRecords]);
 
@@ -694,6 +695,17 @@ export default function FinancePage() {
 			  <option value="lainnya">Lainnya</option>
 			</select>
 		  </div>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <label className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">Kategori</label>
+            <select
+              value={filterKategori}
+              onChange={(e) => setFilterKategori(e.target.value)}
+              className="w-full sm:w-auto px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="">Semua kategori</option>
+              {KATEGORI_LIST.map((kategori) => <option key={kategori} value={kategori}>{kategori}</option>)}
+            </select>
+          </div>
           <div className="flex items-center gap-1.5 min-w-0">
             <label className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap">Dari</label>
             <input type="date" value={dateFrom} max={dateTo || undefined}

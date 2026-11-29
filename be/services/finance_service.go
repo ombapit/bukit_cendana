@@ -42,16 +42,16 @@ func (s *FinanceService) Create(req models.CreateFinanceRequest) (*models.Financ
 	return f, s.financeRepo.Create(f)
 }
 
-func (s *FinanceService) FindAll(page, limit int, search, dateFrom, dateTo, metodePembayaran string) ([]models.Finance, int64, error) {
-	return s.financeRepo.FindAll(page, limit, search, dateFrom, dateTo, metodePembayaran)
+func (s *FinanceService) FindAll(page, limit int, search, dateFrom, dateTo, metodePembayaran, kategori string) ([]models.Finance, int64, error) {
+	return s.financeRepo.FindAll(page, limit, search, dateFrom, dateTo, metodePembayaran, kategori)
 }
 
 func (s *FinanceService) FindByID(id uuid.UUID) (*models.Finance, error) {
 	return s.financeRepo.FindByID(id)
 }
 
-func (s *FinanceService) GetSummary(dateFrom, dateTo, metodePembayaran string) (*models.FinanceSummary, error) {
-	return s.financeRepo.GetSummary(dateFrom, dateTo, metodePembayaran)
+func (s *FinanceService) GetSummary(dateFrom, dateTo, metodePembayaran, kategori string) (*models.FinanceSummary, error) {
+	return s.financeRepo.GetSummary(dateFrom, dateTo, metodePembayaran, kategori)
 }
 
 func (s *FinanceService) Update(id uuid.UUID, req models.UpdateFinanceRequest) (*models.Finance, error) {
@@ -92,6 +92,10 @@ func (s *FinanceService) UpdateKreditFromIPL(iplID uuid.UUID, nominal float64) e
 	return s.financeRepo.UpdateKreditByReferensiID(iplID, nominal)
 }
 
+func (s *FinanceService) UpdateKreditFromReferensi(id uuid.UUID, tipe string, nominal float64) error {
+	return s.financeRepo.UpdateKreditByReferensiIDAndType(id, tipe, nominal)
+}
+
 // CreateFromIPL dipanggil otomatis saat IPL baru dibuat.
 func (s *FinanceService) CreateFromIPL(iplID uuid.UUID, wargaNama, wargaBlok, tanggalIPL string, iuran float64, tanggal time.Time) error {
 	periodeStr := tanggalIPL
@@ -112,6 +116,21 @@ func (s *FinanceService) CreateFromIPL(iplID uuid.UUID, wargaNama, wargaBlok, ta
 		ReferensiID:   &iplID,
 		ReferensiTipe: "ipl",
 		Tanggal:       tanggal,
+	}
+	return s.financeRepo.Create(f)
+}
+
+func (s *FinanceService) CreateFromLapak(transaksiID uuid.UUID, lapakNama, tanggalLapak string, iuran float64, tanggal time.Time) error {
+	periodeStr := tanggalLapak
+	if len(tanggalLapak) == 6 {
+		if nama, ok := bulanIndo[tanggalLapak[4:6]]; ok {
+			periodeStr = nama + " " + tanggalLapak[:4]
+		}
+	}
+	f := &models.Finance{
+		NamaTransaksi: fmt.Sprintf("Lapak %s - %s", periodeStr, lapakNama),
+		Deskripsi:     fmt.Sprintf("Pembayaran Lapak periode %s atas nama %s", periodeStr, lapakNama),
+		Kategori:      "Lapak", Kredit: iuran, ReferensiID: &transaksiID, ReferensiTipe: "lapak", Tanggal: tanggal,
 	}
 	return s.financeRepo.Create(f)
 }

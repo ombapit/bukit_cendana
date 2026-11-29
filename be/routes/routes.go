@@ -20,6 +20,8 @@ func Setup(
 	permHandler *handlers.PermissionHandler,
 	menuHandler *handlers.MenuHandler,
 	wargaHandler *handlers.WargaHandler,
+	lapakHandler *handlers.LapakHandler,
+	lapakTransaksiHandler *handlers.LapakTransaksiHandler,
 	anggotaHandler *handlers.AnggotaKeluargaHandler,
 	iplHandler *handlers.IPLHandler,
 	iplPaymentHandler *handlers.IPLPaymentHandler,
@@ -98,6 +100,27 @@ func Setup(
 		protectedWarga.PUT("/:id", middleware.RBACMiddleware(authService, "warga.update"), wargaHandler.Update)
 		protectedWarga.DELETE("/:id", middleware.RBACMiddleware(authService, "warga.delete"), wargaHandler.Delete)
 		protectedWarga.POST("/:id/anggota", middleware.RBACMiddleware(authService, "warga.create"), anggotaHandler.Create)
+	}
+
+	// === Protected: Lapak master data ===
+	protectedLapak := api.Group("/lapak")
+	protectedLapak.Use(middleware.AuthMiddleware(cfg))
+	{
+		protectedLapak.GET("", middleware.RBACMiddleware(authService, "lapak.view"), lapakHandler.FindAll)
+		protectedLapak.GET("/:id", middleware.RBACMiddleware(authService, "lapak.view"), lapakHandler.FindByID)
+		protectedLapak.POST("", middleware.RBACMiddleware(authService, "lapak.create"), lapakHandler.Create)
+		protectedLapak.PUT("/:id", middleware.RBACMiddleware(authService, "lapak.update"), lapakHandler.Update)
+		protectedLapak.DELETE("/:id", middleware.RBACMiddleware(authService, "lapak.delete"), lapakHandler.Delete)
+	}
+
+	// === Protected: Lapak transactions ===
+	protectedLapakTransaksi := api.Group("/lapak-transaksi")
+	protectedLapakTransaksi.Use(middleware.AuthMiddleware(cfg))
+	{
+		protectedLapakTransaksi.GET("", middleware.RBACMiddleware(authService, "lapak-transaksi.view"), lapakTransaksiHandler.FindAll)
+		protectedLapakTransaksi.POST("", middleware.RBACMiddleware(authService, "lapak-transaksi.create"), lapakTransaksiHandler.Create)
+		protectedLapakTransaksi.PUT("/:id", middleware.RBACMiddleware(authService, "lapak-transaksi.update"), lapakTransaksiHandler.Update)
+		protectedLapakTransaksi.DELETE("/:id", middleware.RBACMiddleware(authService, "lapak-transaksi.delete"), lapakTransaksiHandler.Delete)
 	}
 
 	// === Protected: Anggota Keluarga (update/delete) ===

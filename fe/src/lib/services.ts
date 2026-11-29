@@ -24,6 +24,10 @@ import type {
   WargaResponse,
   CreateWargaRequest,
   UpdateWargaRequest,
+  Lapak,
+  CreateLapakRequest,
+  UpdateLapakRequest,
+  LapakTransaksi,
   IPLPaymentInitiation,
   AnggotaKeluarga,
   IPL,
@@ -151,6 +155,30 @@ export const wargaService = {
     api.delete<APIResponse>(`/warga/${id}`),
 };
 
+// ============ Lapak ============
+export const lapakService = {
+  getAll: (page = 1, limit = 20, search = "") => {
+    let url = `/lapak?page=${page}&limit=${limit}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    return api.get<APIResponse<Lapak[]>>(url);
+  },
+  getById: (id: string) => api.get<APIResponse<Lapak>>(`/lapak/${id}`),
+  create: (data: CreateLapakRequest) => api.post<APIResponse<Lapak>>("/lapak", data),
+  update: (id: string, data: UpdateLapakRequest) => api.put<APIResponse<Lapak>>(`/lapak/${id}`, data),
+  delete: (id: string) => api.delete<APIResponse>(`/lapak/${id}`),
+};
+
+export const lapakTransaksiService = {
+  getAll: (page = 1, limit = 20, search = "") => {
+    let url = `/lapak-transaksi?page=${page}&limit=${limit}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    return api.get<APIResponse<LapakTransaksi[]>>(url);
+  },
+  create: (data: FormData) => api.post<APIResponse<LapakTransaksi[]>>("/lapak-transaksi", data, { headers: { "Content-Type": "multipart/form-data" } }),
+  update: (id: string, data: FormData) => api.put<APIResponse<LapakTransaksi>>(`/lapak-transaksi/${id}`, data, { headers: { "Content-Type": "multipart/form-data" } }),
+  delete: (id: string) => api.delete<APIResponse>(`/lapak-transaksi/${id}`),
+};
+
 // ============ Anggota Keluarga ============
 export const anggotaKeluargaService = {
   getAll: () =>
@@ -171,25 +199,30 @@ export const anggotaKeluargaService = {
 
 // ============ Finance ============
 export const financeService = {
-  getAll: (page = 1, limit = 20, search = "", dateFrom = "", dateTo = "", metodePembayaran = "") => {
+  getAll: (page = 1, limit = 20, search = "", dateFrom = "", dateTo = "", metodePembayaran = "", kategori = "") => {
     let url = `/finance?page=${page}&limit=${limit}`;
     if (search) url += `&search=${encodeURIComponent(search)}`;
     if (dateFrom) url += `&date_from=${dateFrom}`;
     if (dateTo) url += `&date_to=${dateTo}`;
     if (metodePembayaran) url += `&metode_pembayaran=${encodeURIComponent(metodePembayaran)}`;
+    if (kategori) url += `&kategori=${encodeURIComponent(kategori)}`;
     return api.get<APIResponse<Finance[]>>(url);
   },
 
-  getSummary: (dateFrom = "", dateTo = "", metodePembayaran = "") => {
+  getSummary: (dateFrom = "", dateTo = "", metodePembayaran = "", kategori = "") => {
     let url = "/finance/summary";
     if (dateFrom || dateTo) {
       const params = new URLSearchParams();
       if (dateFrom) params.set("date_from", dateFrom);
       if (dateTo) params.set("date_to", dateTo);
       if (metodePembayaran) params.set("metode_pembayaran", metodePembayaran);
+      if (kategori) params.set("kategori", kategori);
       url += `?${params.toString()}`;
-    } else if (metodePembayaran) {
-      url += `?metode_pembayaran=${encodeURIComponent(metodePembayaran)}`;
+    } else if (metodePembayaran || kategori) {
+      const params = new URLSearchParams();
+      if (metodePembayaran) params.set("metode_pembayaran", metodePembayaran);
+      if (kategori) params.set("kategori", kategori);
+      url += `?${params.toString()}`;
     }
     return api.get<APIResponse<FinanceSummary>>(url);
   },

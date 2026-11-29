@@ -56,6 +56,7 @@ func (h *FinanceHandler) FindAll(c *gin.Context) {
 	dateFrom := c.DefaultQuery("date_from", "")
 	dateTo := c.DefaultQuery("date_to", "")
 	metodePembayaran := strings.ToLower(c.DefaultQuery("metode_pembayaran", ""))
+	kategori := c.DefaultQuery("kategori", "")
 	if metodePembayaran != "" && metodePembayaran != "cash" && metodePembayaran != "transfer" && metodePembayaran != "qris" && metodePembayaran != "lainnya" {
 		utils.ErrorResponse(c, http.StatusBadRequest, "metode_pembayaran tidak valid")
 		return
@@ -67,7 +68,7 @@ func (h *FinanceHandler) FindAll(c *gin.Context) {
 		limit = 20
 	}
 
-	records, total, err := h.financeService.FindAll(page, limit, search, dateFrom, dateTo, metodePembayaran)
+	records, total, err := h.financeService.FindAll(page, limit, search, dateFrom, dateTo, metodePembayaran, kategori)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return
@@ -79,11 +80,12 @@ func (h *FinanceHandler) GetSummary(c *gin.Context) {
 	dateFrom := c.DefaultQuery("date_from", "")
 	dateTo := c.DefaultQuery("date_to", "")
 	metodePembayaran := strings.ToLower(c.DefaultQuery("metode_pembayaran", ""))
+	kategori := c.DefaultQuery("kategori", "")
 	if metodePembayaran != "" && metodePembayaran != "cash" && metodePembayaran != "transfer" && metodePembayaran != "qris" && metodePembayaran != "lainnya" {
 		utils.ErrorResponse(c, http.StatusBadRequest, "metode_pembayaran tidak valid")
 		return
 	}
-	summary, err := h.financeService.GetSummary(dateFrom, dateTo, metodePembayaran)
+	summary, err := h.financeService.GetSummary(dateFrom, dateTo, metodePembayaran, kategori)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return

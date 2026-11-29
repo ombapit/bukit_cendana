@@ -43,6 +43,8 @@ func main() {
 		&models.Permission{},
 		&models.Menu{},
 		&models.Warga{},
+		&models.Lapak{},
+		&models.LapakTransaksi{},
 		&models.IPL{},
 		&models.Finance{},
 		&models.Pengumuman{},
@@ -68,6 +70,8 @@ func main() {
 	permRepo := repositories.NewPermissionRepository(db)
 	menuRepo := repositories.NewMenuRepository(db)
 	wargaRepo := repositories.NewWargaRepository(db)
+	lapakRepo := repositories.NewLapakRepository(db)
+	lapakTransaksiRepo := repositories.NewLapakTransaksiRepository(db)
 	iplRepo := repositories.NewIPLRepository(db)
 	iplPaymentRepo := repositories.NewIPLPaymentRepository(db)
 	financeRepo := repositories.NewFinanceRepository(db)
@@ -86,6 +90,8 @@ func main() {
 	permService := services.NewPermissionService(permRepo)
 	menuService := services.NewMenuService(menuRepo)
 	wargaService := services.NewWargaService(wargaRepo)
+	lapakService := services.NewLapakService(lapakRepo)
+	lapakTransaksiService := services.NewLapakTransaksiService(lapakTransaksiRepo, lapakRepo, financeService)
 	financeService := services.NewFinanceService(financeRepo)
 	iplService := services.NewIPLService(iplRepo, financeService)
 	ipaymuService := services.NewIPaymuService(cfg.IPaymu)
@@ -108,6 +114,8 @@ func main() {
 	permHandler := handlers.NewPermissionHandler(permService)
 	menuHandler := handlers.NewMenuHandler(menuService, authService)
 	wargaHandler := handlers.NewWargaHandler(wargaService)
+	lapakHandler := handlers.NewLapakHandler(lapakService)
+	lapakTransaksiHandler := handlers.NewLapakTransaksiHandler(lapakTransaksiService)
 	anggotaKeluargaHandler := handlers.NewAnggotaKeluargaHandler(anggotaKeluargaService)
 	iplHandler := handlers.NewIPLHandler(iplService)
 	iplPaymentHandler := handlers.NewIPLPaymentHandler(iplPaymentService)
@@ -139,7 +147,7 @@ func main() {
 	})
 
 	// Setup routes
-	routes.Setup(r, cfg, authHandler, userHandler, roleHandler, permHandler, menuHandler, wargaHandler, anggotaKeluargaHandler, iplHandler, iplPaymentHandler, financeHandler, pengumumanHandler, pengumumanKategoriHandler, qurbanHandler, penerimaQurbanHandler, activityLogHandler, suratHandler, authService)
+	routes.Setup(r, cfg, authHandler, userHandler, roleHandler, permHandler, menuHandler, wargaHandler, lapakHandler, lapakTransaksiHandler, anggotaKeluargaHandler, iplHandler, iplPaymentHandler, financeHandler, pengumumanHandler, pengumumanKategoriHandler, qurbanHandler, penerimaQurbanHandler, activityLogHandler, suratHandler, authService)
 
 	// Start server
 	addr := fmt.Sprintf(":%s", cfg.AppPort)

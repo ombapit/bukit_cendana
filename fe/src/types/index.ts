@@ -209,6 +209,27 @@ export interface UpdateWargaRequest {
   kondisi_rumah?: string;
 }
 
+export interface Lapak {
+  id: string;
+  nama: string;
+  no_telp: string;
+  iuran: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CreateLapakRequest {
+  nama: string;
+  no_telp?: string;
+  iuran: number;
+}
+
+export interface UpdateLapakRequest {
+  nama?: string;
+  no_telp?: string;
+  iuran?: number;
+}
+
 export interface WargaWithLastPayment {
   id: string;
   nama: string;
@@ -313,6 +334,17 @@ export interface PenerimaQurban {
   qr_code?: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface LapakTransaksi {
+  id: string;
+  lapak_id: string;
+  lapak_nama: string;
+  tanggal_lapak: string;
+  nominal: number;
+  metode_pembayaran: "cash" | "transfer" | "qris" | "lainnya";
+  gambar: string;
+  created_at: string;
 }
 
 export interface PengambilanQurban {
