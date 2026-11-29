@@ -15,7 +15,7 @@ import {
   ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Wallet, FileDown,
 } from "lucide-react";
 
-const KATEGORI_LIST = ["IPL", "Lapak", "Kasbon", "Rutin"];
+const KATEGORI_LIST = ["IPL", "Lapak", "Kasbon", "Rutin", "Lainnya"];
 
 const inputClass = "w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500";
 const fileInputClass = "w-full text-sm text-gray-700 dark:text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:bg-red-700/10 file:text-red-700 dark:file:text-red-400 dark:file:bg-red-700/20 hover:file:bg-red-700/20 cursor-pointer";
@@ -231,6 +231,7 @@ export default function FinancePage() {
         if (category === "rutin") return { label: "Pengeluaran Rutin", section: "routine" };
         if (category === "ipl") return { label: "Pengeluaran IPL", section: "nonroutine" };
         if (category === "lapak") return { label: "Pengeluaran Lapak", section: "nonroutine" };
+        if (category === "lainnya") return { label: "Pengeluaran Lainnya", section: "nonroutine" };
         const lower = text.toLowerCase();
         if (lower.includes("kasbon")) return { label: "Kasbon", section: "kasbon" };
         if (lower.includes("bangunan") || lower.includes("pernak") || lower.includes("cat") || lower.includes("amplas")) return { label: "Material / Perawatan Lingkungan", section: "nonroutine" };
@@ -265,6 +266,7 @@ export default function FinancePage() {
         if (category === "kasbon" || text.includes("kasbon")) return "Penerimaan Kasbon";
         if (category === "lapak" || text.includes("lapak")) return "Penerimaan Lapak";
         if (category === "ipl" || r.referensi_tipe === "ipl" || text.includes("ipl") || text.includes("iuran")) return "Penerimaan IPL";
+        if (category === "lainnya") return "Penerimaan Lainnya";
 
         return r.nama_transaksi.split(":")[0].trim() || "Penerimaan Lain-lain";
       };
