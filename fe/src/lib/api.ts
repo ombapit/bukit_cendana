@@ -28,7 +28,9 @@ function isPublicEndpoint(url: string | undefined, method: string | undefined): 
 
   // Hanya method GET pada endpoint publik
   if (method?.toUpperCase() === "GET") {
-    return PUBLIC_GET_ENDPOINTS.some(endpoint => url.includes(endpoint));
+    return PUBLIC_GET_ENDPOINTS.some(endpoint =>
+      url === endpoint || url.startsWith(`${endpoint}?`) || url.startsWith(`${endpoint}/`)
+    );
   }
 
   return false;

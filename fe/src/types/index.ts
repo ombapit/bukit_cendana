@@ -214,6 +214,7 @@ export interface Lapak {
   nama: string;
   no_telp: string;
   iuran: number;
+  bayar_terakhir?: string;
   created_at: string;
   updated_at: string;
 }

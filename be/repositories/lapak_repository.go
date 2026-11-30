@@ -32,6 +32,7 @@ func (r *LapakRepository) FindAll(page, limit int, search string) ([]models.Lapa
 		return nil, 0, err
 	}
 	offset := (page - 1) * limit
+	q = q.Select("lapak.*, COALESCE((SELECT MAX(lt.tanggal_lapak) FROM lapak_transaksi lt WHERE lt.lapak_id = lapak.id), '') AS bayar_terakhir")
 	if err := q.Order("nama ASC").Offset(offset).Limit(limit).Find(&records).Error; err != nil {
 		return nil, 0, err
 	}
