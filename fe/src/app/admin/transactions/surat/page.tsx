@@ -111,7 +111,7 @@ async function downloadDomisiliPdf(surat: Surat) {
   if (logo) doc.addImage(logo, "PNG", left, 13, 18, 18); if (rightLogo) doc.addImage(rightLogo, "PNG", right - 18, 13, 18, 18);
   doc.setFont("times", "bold"); doc.setFontSize(12); doc.text("PEMERINTAH KABUPATEN BOGOR", pageWidth / 2, 15, { align: "center" });
   doc.setFontSize(11); doc.text("KECAMATAN JONGGOL", pageWidth / 2, 21, { align: "center" });
-  doc.setFontSize(14); doc.text("DESA SUKAMAJU", pageWidth / 2, 28, { align: "center" });
+  doc.setFontSize(12); doc.text("DESA SUKAMAJU", pageWidth / 2, 28, { align: "center" });
   doc.setFont("times", "normal"); doc.setFontSize(8.5); doc.text("Jl. Rawa Gembira No 12 Sukamaju Jonggol - Kode Pos 16830", pageWidth / 2, 33, { align: "center" });
   doc.setLineWidth(0.7); doc.line(left, 38, right, 38); doc.setLineWidth(0.2); doc.line(left, 40, right, 40);
   doc.setFont("times", "bold"); doc.setFontSize(14); drawPdfTitle(doc, "SURAT KETERANGAN DOMISILI", pageWidth / 2, 51);
@@ -122,10 +122,10 @@ async function downloadDomisiliPdf(surat: Surat) {
   y += 2; const domicile = `Benar nama tersebut di atas saat ini berdomisili di ${value("alamat_domisili")}, Blok ${value("blok")}, RT 006 RW IX, Kelurahan Sukamaju, Kecamatan Jonggol, Kabupaten Bogor, Provinsi Jawa Barat.`; const domicileLines = doc.splitTextToSize(domicile, right - left); doc.text(domicileLines, left, y); y += domicileLines.length * 4.5 + 3;
   const purposeLines = doc.splitTextToSize(`Surat Keterangan Domisili ini dipergunakan untuk: ${value("keperluan_domisili")}.`, right - left); doc.text(purposeLines, left, y); y += purposeLines.length * 4.5 + 3;
   const closingLines = doc.splitTextToSize("Demikian surat keterangan ini dibuat dengan sebenarnya, agar yang berkepentingan menjadi maklum.", right - left); doc.text(closingLines, left, y); y += closingLines.length * 4.5 + 5;
-  doc.text(`Sukamaju, ${tanggalSurat}`, right, y, { align: "right" }); y += 13;
+  doc.text(`Sukamaju, ${tanggalSurat}`, right, y, { align: "right" }); y += 8;
   doc.text("Pemohon", left + 28, y, { align: "center" }); doc.text("Mengetahui,", right - 35, y, { align: "center" }); y += 5; doc.text("Ketua RT 006/RW IX", right - 35, y, { align: "center" }); y += 22;
-  doc.setFont("times", "bold"); doc.text("( Harsono Tri Atmodjo )", right - 35, y, { align: "center" }); y += 8; doc.setFont("times", "normal"); doc.text("Ketua RW IX", right - 35, y, { align: "center" }); y += 18; doc.setFont("times", "bold"); doc.text("( Nur Hadi S S.pd. )", right - 35, y, { align: "center" });
-  doc.setFont("times", "normal"); doc.text("Mencatat:", pageWidth / 2, y + 8, { align: "center" }); doc.setFont("times", "bold"); doc.text("KEPALA DESA SUKAMAJU", pageWidth / 2, y + 14, { align: "center" }); doc.text("( H. Holil )", pageWidth / 2, y + 34, { align: "center" });
+  doc.setFont("times", "bold"); doc.text("( Harsono Tri Atmodjo )", right - 35, y, { align: "center" }); y += 8; doc.setFont("times", "normal"); doc.text("Ketua RW IX", right - 35, y, { align: "center" }); y += 22; doc.setFont("times", "bold"); doc.text("( Nur Hadi S S.pd. )", right - 35, y, { align: "center" });
+  doc.setFont("times", "normal"); doc.text("Mencatat:", pageWidth / 2, y + 8, { align: "center" }); doc.setFont("times", "bold"); doc.text("KEPALA DESA SUKAMAJU", pageWidth / 2, y + 14, { align: "center" }); doc.text("( H. Holil )", pageWidth / 2, y + 36, { align: "center" });
   doc.save(`surat-domisili-${surat.nama_pemohon.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}.pdf`);
 }
 
