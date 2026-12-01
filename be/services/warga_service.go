@@ -21,14 +21,15 @@ func NewWargaService(wargaRepo *repositories.WargaRepository) *WargaService {
 
 func (s *WargaService) Create(req models.CreateWargaRequest) (*models.WargaResponse, error) {
 	warga := &models.Warga{
-		Nama:         req.Nama,
-		Blok:         req.Blok,
-		NoTelp:       req.NoTelp,
-		Pemilik:      req.Pemilik,
-		AlamatEmail:  req.AlamatEmail,
-		Agama:        req.Agama,
-		Iuran:        req.Iuran,
-		KondisiRumah: req.KondisiRumah,
+		Nama:          req.Nama,
+		Blok:          req.Blok,
+		NoTelp:        req.NoTelp,
+		Pemilik:       req.Pemilik,
+		NoTelpPemilik: req.NoTelpPemilik,
+		AlamatEmail:   req.AlamatEmail,
+		Agama:         req.Agama,
+		Iuran:         req.Iuran,
+		KondisiRumah:  req.KondisiRumah,
 	}
 
 	if err := s.wargaRepo.Create(warga); err != nil {
@@ -130,6 +131,7 @@ func (s *WargaService) Update(id uuid.UUID, req models.UpdateWargaRequest) (*mod
 		warga.NoTelp = req.NoTelp
 	}
 	warga.Pemilik = req.Pemilik
+	warga.NoTelpPemilik = req.NoTelpPemilik
 	warga.AlamatEmail = req.AlamatEmail
 	warga.Agama = req.Agama
 	if req.Iuran > 0 {

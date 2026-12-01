@@ -22,7 +22,7 @@ func (s *WargaUpdateService) Create(req models.CreateWargaUpdateRequest) (*model
 	if err != nil {
 		return nil, fmt.Errorf("data warga tidak ditemukan")
 	}
-	record := &models.WargaUpdate{WargaID: warga.ID, TargetBlok: warga.Blok, Nama: req.Nama, Blok: req.Blok, NoTelp: req.NoTelp, Pemilik: req.Pemilik, AlamatEmail: req.AlamatEmail, Agama: req.Agama, Iuran: warga.Iuran, KondisiRumah: req.KondisiRumah, Status: "menunggu"}
+	record := &models.WargaUpdate{WargaID: warga.ID, TargetBlok: warga.Blok, Nama: req.Nama, Blok: req.Blok, NoTelp: req.NoTelp, Pemilik: req.Pemilik, NoTelpPemilik: req.NoTelpPemilik, AlamatEmail: req.AlamatEmail, Agama: req.Agama, Iuran: warga.Iuran, KondisiRumah: req.KondisiRumah, Status: "menunggu"}
 	if err := s.repo.Create(record); err != nil {
 		return nil, err
 	}

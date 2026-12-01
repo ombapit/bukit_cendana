@@ -188,6 +188,7 @@ export interface WargaResponse {
   agama?: string;
   no_telp?: string;
   pemilik?: string;
+  no_telp_pemilik?: string;
   alamat_email?: string;
   iuran: number;
   kondisi_rumah?: string;
@@ -205,6 +206,7 @@ export interface CreateWargaRequest {
   agama?: string;
   no_telp?: string;
   pemilik?: string;
+  no_telp_pemilik?: string;
   alamat_email?: string;
   iuran: number;
   kondisi_rumah?: string;
@@ -216,6 +218,7 @@ export interface UpdateWargaRequest {
   agama?: string;
   no_telp?: string;
   pemilik?: string;
+  no_telp_pemilik?: string;
   alamat_email?: string;
   iuran?: number;
   kondisi_rumah?: string;
@@ -250,6 +253,7 @@ export interface WargaWithLastPayment {
   agama?: string;
   no_telp?: string;
   pemilik?: string;
+  no_telp_pemilik?: string;
   alamat_email?: string;
   iuran: number;
   kondisi_rumah?: string;
@@ -265,6 +269,7 @@ export interface WargaUpdate {
   blok: string;
   no_telp: string;
   pemilik: string;
+  no_telp_pemilik: string;
   alamat_email: string;
   agama: string;
   iuran: number;
