@@ -51,7 +51,7 @@ const KONDISI_OPTIONS = ["", "Ditinggali", "Kosong", "Disewakan", "Rusak"] as co
 
 const AGAMA_OPTIONS = ["", "Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu"] as const;
 
-const emptyForm = { nama: "", blok: "", agama: "", no_telp: "", iuran: "", kondisi_rumah: "" };
+const emptyForm = { nama: "", blok: "", agama: "", no_telp: "", pemilik: "", alamat_email: "", iuran: "", kondisi_rumah: "" };
 const emptyAnggotaForm = { nama: "", status_hubungan: "", no_telp: "" };
 
 export default function WargaAdminPage() {
@@ -163,6 +163,8 @@ export default function WargaAdminPage() {
         blok: createForm.blok.trim(),
         agama: createForm.agama || undefined,
         no_telp: createForm.no_telp.trim() || undefined,
+        pemilik: createForm.pemilik.trim() || undefined,
+        alamat_email: createForm.alamat_email.trim() || undefined,
         iuran: parseFloat(createForm.iuran) || 0,
         kondisi_rumah: createForm.kondisi_rumah || undefined,
       });
@@ -182,7 +184,9 @@ export default function WargaAdminPage() {
       nama: w.nama,
       blok: w.blok,
       agama: w.agama || "",
-      no_telp: "",
+      no_telp: w.no_telp || "",
+      pemilik: w.pemilik || "",
+      alamat_email: w.alamat_email || "",
       iuran: String(w.iuran),
       kondisi_rumah: w.kondisi_rumah || "",
     });
@@ -204,6 +208,8 @@ export default function WargaAdminPage() {
         blok: editForm.blok.trim(),
         agama: editForm.agama,
         no_telp: editForm.no_telp.trim(),
+        pemilik: editForm.pemilik.trim(),
+        alamat_email: editForm.alamat_email.trim(),
         iuran: parseFloat(editForm.iuran) || 0,
         kondisi_rumah: editForm.kondisi_rumah,
       });
@@ -716,6 +722,14 @@ export default function WargaAdminPage() {
               />
             </div>
             <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pemilik</label>
+              <input type="text" value={createForm.pemilik} onChange={(e) => setCreateForm({ ...createForm, pemilik: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Alamat Email</label>
+              <input type="email" value={createForm.alamat_email} onChange={(e) => setCreateForm({ ...createForm, alamat_email: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Iuran/Bulan (Rp)
               </label>
@@ -805,6 +819,14 @@ export default function WargaAdminPage() {
                 onChange={(e) => setEditForm({ ...editForm, no_telp: e.target.value })}
                 className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pemilik</label>
+              <input type="text" value={editForm.pemilik} onChange={(e) => setEditForm({ ...editForm, pemilik: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Alamat Email</label>
+              <input type="email" value={editForm.alamat_email} onChange={(e) => setEditForm({ ...editForm, alamat_email: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">

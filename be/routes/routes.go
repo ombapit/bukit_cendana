@@ -20,6 +20,7 @@ func Setup(
 	permHandler *handlers.PermissionHandler,
 	menuHandler *handlers.MenuHandler,
 	wargaHandler *handlers.WargaHandler,
+	wargaUpdateHandler *handlers.WargaUpdateHandler,
 	lapakHandler *handlers.LapakHandler,
 	lapakTransaksiHandler *handlers.LapakTransaksiHandler,
 	anggotaHandler *handlers.AnggotaKeluargaHandler,
@@ -100,6 +101,16 @@ func Setup(
 		protectedWarga.PUT("/:id", middleware.RBACMiddleware(authService, "warga.update"), wargaHandler.Update)
 		protectedWarga.DELETE("/:id", middleware.RBACMiddleware(authService, "warga.delete"), wargaHandler.Delete)
 		protectedWarga.POST("/:id/anggota", middleware.RBACMiddleware(authService, "warga.create"), anggotaHandler.Create)
+	}
+
+	// === Warga update submissions ===
+	api.POST("/warga-updates", wargaUpdateHandler.Create)
+	protectedWargaUpdate := api.Group("/warga-updates")
+	protectedWargaUpdate.Use(middleware.AuthMiddleware(cfg))
+	{
+		protectedWargaUpdate.GET("", middleware.RBACMiddleware(authService, "warga-update.view"), wargaUpdateHandler.FindAll)
+		protectedWargaUpdate.POST("/:id/approve", middleware.RBACMiddleware(authService, "warga-update.approve"), wargaUpdateHandler.Approve)
+		protectedWargaUpdate.POST("/:id/reject", middleware.RBACMiddleware(authService, "warga-update.approve"), wargaUpdateHandler.Reject)
 	}
 
 	// === Protected: Lapak master data ===

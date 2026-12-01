@@ -11,6 +11,8 @@ type Warga struct {
 	Nama         string    `gorm:"type:varchar(255);not null" json:"nama"`
 	Blok         string    `gorm:"type:varchar(50);not null" json:"blok"`
 	NoTelp       string    `gorm:"type:varchar(20)" json:"no_telp"`
+	Pemilik      string    `gorm:"type:varchar(255);default:''" json:"pemilik"`
+	AlamatEmail  string    `gorm:"type:varchar(255);default:''" json:"alamat_email"`
 	Agama        string    `gorm:"type:varchar(50);default:''" json:"agama"`
 	Iuran        float64   `gorm:"type:decimal(12,2);default:0" json:"iuran"`
 	KondisiRumah string    `gorm:"type:varchar(50);default:''" json:"kondisi_rumah"`
@@ -27,6 +29,9 @@ type WargaResponse struct {
 	ID           uuid.UUID `json:"id"`
 	Nama         string    `json:"nama"`
 	Blok         string    `json:"blok"`
+	NoTelp       string    `json:"no_telp,omitempty"`
+	Pemilik      string    `json:"pemilik,omitempty"`
+	AlamatEmail  string    `json:"alamat_email,omitempty"`
 	Agama        string    `json:"agama,omitempty"`
 	Iuran        float64   `json:"iuran"`
 	KondisiRumah string    `json:"kondisi_rumah,omitempty"`
@@ -38,6 +43,9 @@ func (w *Warga) ToResponse() WargaResponse {
 		ID:           w.ID,
 		Nama:         w.Nama,
 		Blok:         w.Blok,
+		NoTelp:       w.NoTelp,
+		Pemilik:      w.Pemilik,
+		AlamatEmail:  w.AlamatEmail,
 		Agama:        w.Agama,
 		Iuran:        w.Iuran,
 		KondisiRumah: w.KondisiRumah,
@@ -53,6 +61,9 @@ type WargaWithLastPayment struct {
 	Iuran        float64   `json:"iuran" gorm:"column:iuran"`
 	KondisiRumah string    `json:"kondisi_rumah" gorm:"column:kondisi_rumah"`
 	QRCode       string    `json:"qr_code" gorm:"column:qr_code"`
+	NoTelp       string    `json:"no_telp" gorm:"column:no_telp"`
+	Pemilik      string    `json:"pemilik" gorm:"column:pemilik"`
+	AlamatEmail  string    `json:"alamat_email" gorm:"column:alamat_email"`
 	LastPayment  string    `json:"last_payment" gorm:"column:last_payment"`
 }
 
@@ -60,6 +71,8 @@ type CreateWargaRequest struct {
 	Nama         string  `json:"nama" binding:"required"`
 	Blok         string  `json:"blok" binding:"required"`
 	NoTelp       string  `json:"no_telp"`
+	Pemilik      string  `json:"pemilik"`
+	AlamatEmail  string  `json:"alamat_email"`
 	Agama        string  `json:"agama"`
 	Iuran        float64 `json:"iuran"`
 	KondisiRumah string  `json:"kondisi_rumah"`
@@ -69,6 +82,8 @@ type UpdateWargaRequest struct {
 	Nama         string  `json:"nama"`
 	Blok         string  `json:"blok"`
 	NoTelp       string  `json:"no_telp"`
+	Pemilik      string  `json:"pemilik"`
+	AlamatEmail  string  `json:"alamat_email"`
 	Agama        string  `json:"agama"`
 	Iuran        float64 `json:"iuran"`
 	KondisiRumah string  `json:"kondisi_rumah"`

@@ -22,6 +22,7 @@ import type {
   UpdateMenuRequest,
   WargaWithLastPayment,
   WargaResponse,
+  WargaUpdate,
   CreateWargaRequest,
   UpdateWargaRequest,
   Lapak,
@@ -153,6 +154,18 @@ export const wargaService = {
 
   delete: (id: string) =>
     api.delete<APIResponse>(`/warga/${id}`),
+};
+
+export const wargaUpdateService = {
+  create: (data: object) => api.post<APIResponse<WargaUpdate>>("/warga-updates", data),
+  getAll: (page = 1, limit = 20, status = "", search = "") => {
+    let url = `/warga-updates?page=${page}&limit=${limit}`;
+    if (status) url += `&status=${encodeURIComponent(status)}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    return api.get<APIResponse<WargaUpdate[]>>(url);
+  },
+  approve: (id: string, catatan = "") => api.post<APIResponse<WargaUpdate>>(`/warga-updates/${id}/approve`, { catatan }),
+  reject: (id: string, catatan = "") => api.post<APIResponse<WargaUpdate>>(`/warga-updates/${id}/reject`, { catatan }),
 };
 
 // ============ Lapak ============

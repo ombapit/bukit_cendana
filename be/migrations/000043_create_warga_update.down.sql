@@ -1,0 +1,3 @@
+DROP TABLE IF EXISTS warga_update;
+ALTER TABLE warga DROP COLUMN IF EXISTS alamat_email;
+ALTER TABLE warga DROP COLUMN IF EXISTS pemilik;

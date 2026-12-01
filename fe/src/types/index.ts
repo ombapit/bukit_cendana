@@ -187,6 +187,8 @@ export interface WargaResponse {
   blok: string;
   agama?: string;
   no_telp?: string;
+  pemilik?: string;
+  alamat_email?: string;
   iuran: number;
   kondisi_rumah?: string;
 }
@@ -196,6 +198,8 @@ export interface CreateWargaRequest {
   blok: string;
   agama?: string;
   no_telp?: string;
+  pemilik?: string;
+  alamat_email?: string;
   iuran: number;
   kondisi_rumah?: string;
 }
@@ -205,6 +209,8 @@ export interface UpdateWargaRequest {
   blok?: string;
   agama?: string;
   no_telp?: string;
+  pemilik?: string;
+  alamat_email?: string;
   iuran?: number;
   kondisi_rumah?: string;
 }
@@ -237,10 +243,31 @@ export interface WargaWithLastPayment {
   blok: string;
   agama?: string;
   no_telp?: string;
+  pemilik?: string;
+  alamat_email?: string;
   iuran: number;
   kondisi_rumah?: string;
   qr_code?: string;
   last_payment: string;
+}
+
+export interface WargaUpdate {
+  id: string;
+  warga_id: string;
+  target_blok: string;
+  nama: string;
+  blok: string;
+  no_telp: string;
+  pemilik: string;
+  alamat_email: string;
+  agama: string;
+  iuran: number;
+  kondisi_rumah: string;
+  status: "menunggu" | "disetujui" | "ditolak" | string;
+  catatan_admin: string;
+  reviewed_at?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface AnggotaKeluarga {
