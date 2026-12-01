@@ -17,6 +17,7 @@ type Warga struct {
 	Agama         string    `gorm:"type:varchar(50);default:''" json:"agama"`
 	Iuran         float64   `gorm:"type:decimal(12,2);default:0" json:"iuran"`
 	KondisiRumah  string    `gorm:"type:varchar(50);default:''" json:"kondisi_rumah"`
+	Notes         string    `gorm:"type:text;default:''" json:"notes"`
 	QRCode        string    `gorm:"type:varchar(500);default:''" json:"qr_code"`
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
@@ -37,6 +38,7 @@ type WargaResponse struct {
 	Agama         string    `json:"agama,omitempty"`
 	Iuran         float64   `json:"iuran"`
 	KondisiRumah  string    `json:"kondisi_rumah,omitempty"`
+	Notes         string    `json:"notes,omitempty"`
 	QRCode        string    `json:"qr_code,omitempty"`
 }
 
@@ -48,6 +50,7 @@ func (w *Warga) ToResponse() WargaResponse {
 		NoTelp:        w.NoTelp,
 		Pemilik:       w.Pemilik,
 		NoTelpPemilik: w.NoTelpPemilik,
+		Notes:         w.Notes,
 		AlamatEmail:   w.AlamatEmail,
 		Agama:         w.Agama,
 		Iuran:         w.Iuran,
@@ -63,6 +66,7 @@ type WargaWithLastPayment struct {
 	Agama        string    `json:"agama" gorm:"column:agama"`
 	Iuran        float64   `json:"iuran" gorm:"column:iuran"`
 	KondisiRumah string    `json:"kondisi_rumah" gorm:"column:kondisi_rumah"`
+	Notes        string    `json:"notes" gorm:"column:notes"`
 	QRCode       string    `json:"qr_code" gorm:"column:qr_code"`
 	// NoTelp is intentionally omitted from list responses. Fetch /warga/:id only when
 	// an authorized admin needs the contact detail for editing.
@@ -90,6 +94,7 @@ type CreateWargaRequest struct {
 	Agama         string  `json:"agama"`
 	Iuran         float64 `json:"iuran"`
 	KondisiRumah  string  `json:"kondisi_rumah"`
+	Notes         string  `json:"notes"`
 }
 
 type UpdateWargaRequest struct {
@@ -102,4 +107,5 @@ type UpdateWargaRequest struct {
 	Agama         string  `json:"agama"`
 	Iuran         float64 `json:"iuran"`
 	KondisiRumah  string  `json:"kondisi_rumah"`
+	Notes         string  `json:"notes"`
 }

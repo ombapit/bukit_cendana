@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 const AGAMA_OPTIONS = ["", "Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu"];
 const KONDISI_OPTIONS = ["", "Ditinggali", "Kosong", "Disewakan", "Rusak"];
 const inputClass = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-white/10 dark:bg-white/5 dark:text-white";
-const emptyForm = { nama: "", blok: "", no_telp: "", agama: "", pemilik: "", no_telp_pemilik: "", alamat_email: "", kondisi_rumah: "" };
+const emptyForm = { nama: "", blok: "", no_telp: "", agama: "", pemilik: "", no_telp_pemilik: "", alamat_email: "", kondisi_rumah: "", notes: "" };
 
 function WargaCombobox({
   results,
@@ -127,7 +127,7 @@ export default function InputWargaPage() {
       const res = await wargaService.getById(id);
       const warga = res.data?.data;
       setSelected(warga || null);
-      setForm(warga ? { nama: warga.nama || "", blok: warga.blok || "", no_telp: warga.no_telp || "", agama: warga.agama || "", pemilik: warga.pemilik || "", no_telp_pemilik: warga.no_telp_pemilik || "", alamat_email: warga.alamat_email || "", kondisi_rumah: warga.kondisi_rumah || "" } : emptyForm);
+      setForm(warga ? { nama: warga.nama || "", blok: warga.blok || "", no_telp: warga.no_telp || "", agama: warga.agama || "", pemilik: warga.pemilik || "", no_telp_pemilik: warga.no_telp_pemilik || "", alamat_email: warga.alamat_email || "", kondisi_rumah: warga.kondisi_rumah || "", notes: warga.notes || "" } : emptyForm);
     } catch { setSelected(null); setForm(emptyForm); setError("Data warga gagal dimuat"); }
     finally { setLoading(false); }
   };
@@ -135,7 +135,7 @@ export default function InputWargaPage() {
     if (!selected || !form.nama.trim() || !form.blok.trim()) { setError("Blok dan nama wajib diisi"); return; }
     setSaving(true); setError(""); setSuccess("");
     try {
-      await wargaUpdateService.create({ warga_id: selected.id, nama: form.nama.trim(), blok: form.blok.trim(), no_telp: form.no_telp.trim(), agama: form.agama, pemilik: form.pemilik.trim(), no_telp_pemilik: form.no_telp_pemilik.trim(), alamat_email: form.alamat_email.trim(), kondisi_rumah: form.kondisi_rumah });
+      await wargaUpdateService.create({ warga_id: selected.id, nama: form.nama.trim(), blok: form.blok.trim(), no_telp: form.no_telp.trim(), agama: form.agama, pemilik: form.pemilik.trim(), no_telp_pemilik: form.no_telp_pemilik.trim(), alamat_email: form.alamat_email.trim(), kondisi_rumah: form.kondisi_rumah, notes: form.notes.trim() });
       setSuccess("Perubahan berhasil dikirim dan menunggu persetujuan admin.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch { setError("Pengajuan gagal dikirim. Silakan coba lagi."); }
@@ -156,6 +156,7 @@ export default function InputWargaPage() {
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Status Rumah<select value={form.kondisi_rumah} onChange={(e) => setForm({ ...form, kondisi_rumah: e.target.value })} className={`${inputClass} mt-1`}>{KONDISI_OPTIONS.map((item) => <option key={item} value={item}>{item || "- Tidak diisi -"}</option>)}</select></label>
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Pemilik<input value={form.pemilik} onChange={(e) => setForm({ ...form, pemilik: e.target.value })} className={`${inputClass} mt-1`} /></label>
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">No. Telepon Pemilik<input value={form.no_telp_pemilik} onChange={(e) => setForm({ ...form, no_telp_pemilik: e.target.value })} className={`${inputClass} mt-1`} /></label>
+        <label className="text-sm font-medium text-gray-700 dark:text-gray-300 sm:col-span-2">Notes<textarea rows={3} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className={`${inputClass} mt-1 resize-y`} /></label>
       </div>}
       {selected && <div className="mt-6 flex justify-end"><Button onClick={submit} loading={saving}><Send className="mr-2 h-4 w-4" />Kirim Pengajuan</Button></div>}
     </section>

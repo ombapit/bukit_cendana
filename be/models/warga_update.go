@@ -19,6 +19,7 @@ type WargaUpdate struct {
 	Agama         string     `gorm:"type:varchar(50);default:''" json:"agama"`
 	Iuran         float64    `gorm:"type:decimal(12,2);default:0" json:"iuran"`
 	KondisiRumah  string     `gorm:"type:varchar(50);default:'';column:kondisi_rumah" json:"kondisi_rumah"`
+	Notes         string     `gorm:"type:text;default:''" json:"notes"`
 	Status        string     `gorm:"type:varchar(20);not null;default:'menunggu'" json:"status"`
 	CatatanAdmin  string     `gorm:"type:text;default:'';column:catatan_admin" json:"catatan_admin"`
 	ReviewedAt    *time.Time `json:"reviewed_at"`
@@ -39,6 +40,7 @@ type CreateWargaUpdateRequest struct {
 	Agama         string    `json:"agama"`
 	Iuran         float64   `json:"iuran"`
 	KondisiRumah  string    `json:"kondisi_rumah"`
+	Notes         string    `json:"notes"`
 }
 
 type WargaUpdateActionRequest struct {

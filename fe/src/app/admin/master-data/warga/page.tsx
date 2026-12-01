@@ -51,7 +51,7 @@ const KONDISI_OPTIONS = ["", "Ditinggali", "Kosong", "Disewakan", "Rusak"] as co
 
 const AGAMA_OPTIONS = ["", "Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu"] as const;
 
-const emptyForm = { nama: "", blok: "", agama: "", no_telp: "", pemilik: "", no_telp_pemilik: "", alamat_email: "", iuran: "", kondisi_rumah: "" };
+const emptyForm = { nama: "", blok: "", agama: "", no_telp: "", pemilik: "", no_telp_pemilik: "", alamat_email: "", iuran: "", kondisi_rumah: "", notes: "" };
 const emptyAnggotaForm = { nama: "", status_hubungan: "", no_telp: "" };
 
 export default function WargaAdminPage() {
@@ -168,6 +168,7 @@ export default function WargaAdminPage() {
         alamat_email: createForm.alamat_email.trim() || undefined,
         iuran: parseFloat(createForm.iuran) || 0,
         kondisi_rumah: createForm.kondisi_rumah || undefined,
+        notes: createForm.notes.trim() || undefined,
       });
       setCreateOpen(false);
       showSuccess("Warga berhasil ditambahkan");
@@ -191,6 +192,7 @@ export default function WargaAdminPage() {
       alamat_email: w.alamat_email || "",
       iuran: String(w.iuran),
       kondisi_rumah: w.kondisi_rumah || "",
+      notes: w.notes || "",
     });
     setEditError("");
     setEditOpen(true);
@@ -209,6 +211,7 @@ export default function WargaAdminPage() {
           alamat_email: detail.alamat_email || "",
           iuran: String(detail.iuran),
           kondisi_rumah: detail.kondisi_rumah || "",
+          notes: detail.notes || "",
         }));
       }
     } catch {
@@ -235,6 +238,7 @@ export default function WargaAdminPage() {
         alamat_email: editForm.alamat_email.trim(),
         iuran: parseFloat(editForm.iuran) || 0,
         kondisi_rumah: editForm.kondisi_rumah,
+        notes: editForm.notes.trim(),
       });
       setEditOpen(false);
       showSuccess("Data warga berhasil diperbarui");
@@ -783,6 +787,10 @@ export default function WargaAdminPage() {
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">No. Telepon Pemilik</label>
               <input type="text" value={createForm.no_telp_pemilik} onChange={(e) => setCreateForm({ ...createForm, no_telp_pemilik: e.target.value })} placeholder="08xxxxxxxxxx" className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
+            <div className="col-span-2 order-10">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Notes</label>
+              <textarea rows={3} value={createForm.notes} onChange={(e) => setCreateForm({ ...createForm, notes: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y" />
+            </div>
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t border-white/20 dark:border-white/10">
             <Button variant="outline" onClick={() => setCreateOpen(false)}>Batal</Button>
@@ -884,6 +892,10 @@ export default function WargaAdminPage() {
             <div className="order-9">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">No. Telepon Pemilik</label>
               <input type="text" value={editForm.no_telp_pemilik} onChange={(e) => setEditForm({ ...editForm, no_telp_pemilik: e.target.value })} placeholder="08xxxxxxxxxx" className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div className="col-span-2 order-10">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Notes</label>
+              <textarea rows={3} value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y" />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t border-white/20 dark:border-white/10">

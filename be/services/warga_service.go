@@ -26,6 +26,7 @@ func (s *WargaService) Create(req models.CreateWargaRequest) (*models.WargaRespo
 		NoTelp:        req.NoTelp,
 		Pemilik:       req.Pemilik,
 		NoTelpPemilik: req.NoTelpPemilik,
+		Notes:         req.Notes,
 		AlamatEmail:   req.AlamatEmail,
 		Agama:         req.Agama,
 		Iuran:         req.Iuran,
@@ -132,6 +133,7 @@ func (s *WargaService) Update(id uuid.UUID, req models.UpdateWargaRequest) (*mod
 	}
 	warga.Pemilik = req.Pemilik
 	warga.NoTelpPemilik = req.NoTelpPemilik
+	warga.Notes = req.Notes
 	warga.AlamatEmail = req.AlamatEmail
 	warga.Agama = req.Agama
 	if req.Iuran > 0 {

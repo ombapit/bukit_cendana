@@ -192,6 +192,7 @@ export interface WargaResponse {
   alamat_email?: string;
   iuran: number;
   kondisi_rumah?: string;
+  notes?: string;
 }
 
 export interface WargaLookup {
@@ -210,6 +211,7 @@ export interface CreateWargaRequest {
   alamat_email?: string;
   iuran: number;
   kondisi_rumah?: string;
+  notes?: string;
 }
 
 export interface UpdateWargaRequest {
@@ -222,6 +224,7 @@ export interface UpdateWargaRequest {
   alamat_email?: string;
   iuran?: number;
   kondisi_rumah?: string;
+  notes?: string;
 }
 
 export interface Lapak {
@@ -257,6 +260,7 @@ export interface WargaWithLastPayment {
   alamat_email?: string;
   iuran: number;
   kondisi_rumah?: string;
+  notes?: string;
   qr_code?: string;
   last_payment: string;
 }
@@ -274,6 +278,7 @@ export interface WargaUpdate {
   agama: string;
   iuran: number;
   kondisi_rumah: string;
+  notes: string;
   status: "menunggu" | "disetujui" | "ditolak" | string;
   catatan_admin: string;
   reviewed_at?: string;
