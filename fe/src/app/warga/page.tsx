@@ -148,7 +148,7 @@ export default function WargaPage() {
     },
     {
       key: "kondisi_rumah",
-      header: "Kondisi",
+      header: "Status Rumah",
       render: (w: WargaWithLastPayment) => {
         const k = w.kondisi_rumah;
         if (!k) return <span className="text-gray-400 text-xs">-</span>;
@@ -257,7 +257,7 @@ export default function WargaPage() {
             onChange={(e) => setKondisiFilter(e.target.value)}
             className="min-w-0 lg:w-auto px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white"
           >
-            <option value="">Semua Kondisi</option>
+            <option value="">Semua Status Rumah</option>
             <option value="Ditinggali">Ditinggali</option>
             <option value="Kosong">Kosong</option>
             <option value="Disewakan">Disewakan</option>

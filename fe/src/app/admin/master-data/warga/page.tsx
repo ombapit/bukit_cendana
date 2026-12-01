@@ -360,7 +360,7 @@ export default function WargaAdminPage() {
     },
     {
       key: "kondisi_rumah",
-      header: "Kondisi",
+      header: "Status Rumah",
       render: (w: WargaWithLastPayment) => {
         const kondisi = w.kondisi_rumah;
         if (!kondisi) return <span className="text-gray-400 dark:text-gray-500 text-xs">-</span>;
@@ -573,7 +573,7 @@ export default function WargaAdminPage() {
           onChange={(e) => setFilterKondisi(e.target.value)}
           className="px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white/50 dark:bg-white/5 dark:text-slate-100 sm:w-40"
         >
-          <option value="">Semua Kondisi</option>
+          <option value="">Semua Status Rumah</option>
           {KONDISI_OPTIONS.filter(Boolean).map((k) => (
             <option key={k} value={k}>{k}</option>
           ))}
@@ -763,7 +763,7 @@ export default function WargaAdminPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Kondisi Rumah
+                Status Rumah
               </label>
               <select
                 value={createForm.kondisi_rumah}
@@ -861,7 +861,7 @@ export default function WargaAdminPage() {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Kondisi Rumah
+                Status Rumah
               </label>
               <select
                 value={editForm.kondisi_rumah}
