@@ -60,7 +60,8 @@ func (r *WargaUpdateRepository) Approve(id uuid.UUID, catatan string) (*models.W
 		}
 		warga.Nama, warga.Blok, warga.NoTelp = result.Nama, result.Blok, result.NoTelp
 		warga.Pemilik, warga.AlamatEmail, warga.Agama = result.Pemilik, result.AlamatEmail, result.Agama
-		warga.Iuran, warga.KondisiRumah = result.Iuran, result.KondisiRumah
+		// Iuran is maintained by the IPL/admin workflow, not by resident profile updates.
+		warga.KondisiRumah = result.KondisiRumah
 		if err := tx.Save(&warga).Error; err != nil {
 			return err
 		}

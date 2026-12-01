@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 const AGAMA_OPTIONS = ["", "Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu"];
 const KONDISI_OPTIONS = ["", "Ditinggali", "Kosong", "Disewakan", "Rusak"];
 const inputClass = "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-white/10 dark:bg-white/5 dark:text-white";
-const emptyForm = { nama: "", blok: "", no_telp: "", pemilik: "", alamat_email: "", agama: "", iuran: "", kondisi_rumah: "" };
+const emptyForm = { nama: "", blok: "", no_telp: "", pemilik: "", alamat_email: "", agama: "", kondisi_rumah: "" };
 
 function WargaCombobox({
   results,
@@ -31,13 +31,28 @@ function WargaCombobox({
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    };
   }, []);
+
+  const handleSearch = (value: string) => {
+    setQuery(value);
+    setOpen(true);
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    if (value.trim().length < 2) {
+      onSearch(value);
+      return;
+    }
+    searchTimerRef.current = setTimeout(() => onSearch(value), 300);
+  };
 
   return (
     <div ref={containerRef} className="relative mt-1">
@@ -47,7 +62,7 @@ function WargaCombobox({
           placeholder={disabled ? "Memuat..." : "Ketik minimal 2 karakter nama atau blok..."}
           disabled={disabled}
           onFocus={() => { setOpen(true); onSearch(query); }}
-          onChange={(event) => { setQuery(event.target.value); setOpen(true); onSearch(event.target.value); }}
+          onChange={(event) => handleSearch(event.target.value)}
           value={open ? query : selectedLabel}
           className={`${inputClass} pr-8`}
           role="combobox"
@@ -112,7 +127,7 @@ export default function InputWargaPage() {
       const res = await wargaService.getById(id);
       const warga = res.data?.data;
       setSelected(warga || null);
-      setForm(warga ? { nama: warga.nama || "", blok: warga.blok || "", no_telp: warga.no_telp || "", pemilik: warga.pemilik || "", alamat_email: warga.alamat_email || "", agama: warga.agama || "", iuran: String(warga.iuran || 0), kondisi_rumah: warga.kondisi_rumah || "" } : emptyForm);
+      setForm(warga ? { nama: warga.nama || "", blok: warga.blok || "", no_telp: warga.no_telp || "", pemilik: warga.pemilik || "", alamat_email: warga.alamat_email || "", agama: warga.agama || "", kondisi_rumah: warga.kondisi_rumah || "" } : emptyForm);
     } catch { setSelected(null); setForm(emptyForm); setError("Data warga gagal dimuat"); }
     finally { setLoading(false); }
   };
@@ -120,7 +135,7 @@ export default function InputWargaPage() {
     if (!selected || !form.nama.trim() || !form.blok.trim()) { setError("Blok dan nama wajib diisi"); return; }
     setSaving(true); setError(""); setSuccess("");
     try {
-      await wargaUpdateService.create({ warga_id: selected.id, nama: form.nama.trim(), blok: form.blok.trim(), no_telp: form.no_telp.trim(), pemilik: form.pemilik.trim(), alamat_email: form.alamat_email.trim(), agama: form.agama, iuran: Number(form.iuran) || 0, kondisi_rumah: form.kondisi_rumah });
+      await wargaUpdateService.create({ warga_id: selected.id, nama: form.nama.trim(), blok: form.blok.trim(), no_telp: form.no_telp.trim(), pemilik: form.pemilik.trim(), alamat_email: form.alamat_email.trim(), agama: form.agama, kondisi_rumah: form.kondisi_rumah });
       setSuccess("Perubahan berhasil dikirim dan menunggu persetujuan admin.");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch { setError("Pengajuan gagal dikirim. Silakan coba lagi."); }
@@ -139,7 +154,6 @@ export default function InputWargaPage() {
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Alamat Email<input type="email" value={form.alamat_email} onChange={(e) => setForm({ ...form, alamat_email: e.target.value })} className={`${inputClass} mt-1`} /></label>
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">No. Telepon<input value={form.no_telp} onChange={(e) => setForm({ ...form, no_telp: e.target.value })} className={`${inputClass} mt-1`} /></label>
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Agama<select value={form.agama} onChange={(e) => setForm({ ...form, agama: e.target.value })} className={`${inputClass} mt-1`}>{AGAMA_OPTIONS.map((item) => <option key={item} value={item}>{item || "- Tidak diisi -"}</option>)}</select></label>
-        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Iuran/Bulan (Rp)<input type="number" min="0" value={form.iuran} onChange={(e) => setForm({ ...form, iuran: e.target.value })} className={`${inputClass} mt-1`} /></label>
         <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Kondisi Rumah<select value={form.kondisi_rumah} onChange={(e) => setForm({ ...form, kondisi_rumah: e.target.value })} className={`${inputClass} mt-1`}>{KONDISI_OPTIONS.map((item) => <option key={item} value={item}>{item || "- Tidak diisi -"}</option>)}</select></label>
       </div>}
       {selected && <div className="mt-6 flex justify-end"><Button onClick={submit} loading={saving}><Send className="mr-2 h-4 w-4" />Kirim Pengajuan</Button></div>}

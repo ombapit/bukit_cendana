@@ -37,7 +37,7 @@ func (r *WargaRepository) SearchLookup(query string, limit int) ([]models.WargaL
 	err := r.db.Model(&models.Warga{}).
 		Select("id, nama, blok").
 		Where("nama ILIKE ? OR blok ILIKE ?", pattern, pattern).
-		Order("nama ASC, blok ASC").
+		Order("split_part(blok, '/', 1) ASC, CAST(NULLIF(split_part(blok, '/', 2), '') AS INTEGER) ASC, nama ASC").
 		Limit(limit).
 		Scan(&results).Error
 	return results, err
