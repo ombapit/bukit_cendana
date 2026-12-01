@@ -63,6 +63,21 @@ func (h *WargaHandler) FindAll(c *gin.Context) {
 	utils.PaginatedResponse(c, "Warga retrieved", warga, page, limit, total)
 }
 
+// SearchLookup returns only name and block matches for the public resident update form.
+func (h *WargaHandler) SearchLookup(c *gin.Context) {
+	query := c.Query("q")
+	if len([]rune(query)) < 2 {
+		utils.SuccessResponse(c, "Warga lookup", []models.WargaLookup{})
+		return
+	}
+	results, err := h.wargaService.SearchLookup(query, 20)
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		return
+	}
+	utils.SuccessResponse(c, "Warga lookup", results)
+}
+
 // FindByID godoc
 // @Summary     Detail warga
 // @Description Mendapatkan detail warga berdasarkan ID

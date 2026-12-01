@@ -71,6 +71,7 @@ func Setup(
 	warga := api.Group("/warga")
 	{
 		warga.GET("", wargaHandler.FindAll)
+		warga.GET("/search", wargaHandler.SearchLookup)
 		warga.GET("/:id", wargaHandler.FindByID)
 		warga.GET("/:id/anggota", anggotaHandler.FindByWargaID)
 	}

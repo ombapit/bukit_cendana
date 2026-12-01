@@ -22,6 +22,7 @@ import type {
   UpdateMenuRequest,
   WargaWithLastPayment,
   WargaResponse,
+  WargaLookup,
   WargaUpdate,
   CreateWargaRequest,
   UpdateWargaRequest,
@@ -137,6 +138,8 @@ export const menuService = {
 
 // ============ Warga ============
 export const wargaService = {
+  search: (query: string) =>
+    api.get<APIResponse<WargaLookup[]>>(`/warga/search?q=${encodeURIComponent(query)}`),
   getAll: (page = 1, limit = 1000, tunggakan?: number) => {
     let url = `/warga?page=${page}&limit=${limit}`;
     if (tunggakan) url += `&tunggakan=${tunggakan}`;

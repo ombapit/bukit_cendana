@@ -193,6 +193,12 @@ export interface WargaResponse {
   kondisi_rumah?: string;
 }
 
+export interface WargaLookup {
+  id: string;
+  nama: string;
+  blok: string;
+}
+
 export interface CreateWargaRequest {
   nama: string;
   blok: string;

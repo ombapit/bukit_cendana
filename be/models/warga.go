@@ -61,10 +61,20 @@ type WargaWithLastPayment struct {
 	Iuran        float64   `json:"iuran" gorm:"column:iuran"`
 	KondisiRumah string    `json:"kondisi_rumah" gorm:"column:kondisi_rumah"`
 	QRCode       string    `json:"qr_code" gorm:"column:qr_code"`
-	NoTelp       string    `json:"no_telp" gorm:"column:no_telp"`
-	Pemilik      string    `json:"pemilik" gorm:"column:pemilik"`
-	AlamatEmail  string    `json:"alamat_email" gorm:"column:alamat_email"`
-	LastPayment  string    `json:"last_payment" gorm:"column:last_payment"`
+	// NoTelp is intentionally omitted from list responses. Fetch /warga/:id only when
+	// an authorized admin needs the contact detail for editing.
+	NoTelp      string `json:"-" gorm:"column:no_telp"`
+	Pemilik     string `json:"pemilik" gorm:"column:pemilik"`
+	AlamatEmail string `json:"alamat_email" gorm:"column:alamat_email"`
+	LastPayment string `json:"last_payment" gorm:"column:last_payment"`
+}
+
+// WargaLookup is the minimal public data returned while searching for a warga.
+// Detailed fields are fetched only after a single warga is selected.
+type WargaLookup struct {
+	ID   uuid.UUID `json:"id"`
+	Nama string    `json:"nama"`
+	Blok string    `json:"blok"`
 }
 
 type CreateWargaRequest struct {

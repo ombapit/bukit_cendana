@@ -178,7 +178,7 @@ export default function WargaAdminPage() {
   };
 
   // ========== Edit ==========
-  const openEdit = (w: WargaWithLastPayment) => {
+  const openEdit = async (w: WargaWithLastPayment) => {
     setEditingWarga(w);
     setEditForm({
       nama: w.nama,
@@ -192,6 +192,25 @@ export default function WargaAdminPage() {
     });
     setEditError("");
     setEditOpen(true);
+    try {
+      const res = await wargaService.getById(String(w.id));
+      const detail = res.data?.data;
+      if (detail) {
+        setEditForm((current) => ({
+          ...current,
+          nama: detail.nama,
+          blok: detail.blok,
+          agama: detail.agama || "",
+          no_telp: detail.no_telp || "",
+          pemilik: detail.pemilik || "",
+          alamat_email: detail.alamat_email || "",
+          iuran: String(detail.iuran),
+          kondisi_rumah: detail.kondisi_rumah || "",
+        }));
+      }
+    } catch {
+      // Keep the list values visible if the detail request fails.
+    }
   };
 
   const handleEdit = async () => {

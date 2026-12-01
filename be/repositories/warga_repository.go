@@ -31,6 +31,18 @@ func (r *WargaRepository) FindByID(id uuid.UUID) (*models.Warga, error) {
 	return &warga, nil
 }
 
+func (r *WargaRepository) SearchLookup(query string, limit int) ([]models.WargaLookup, error) {
+	var results []models.WargaLookup
+	pattern := "%" + query + "%"
+	err := r.db.Model(&models.Warga{}).
+		Select("id, nama, blok").
+		Where("nama ILIKE ? OR blok ILIKE ?", pattern, pattern).
+		Order("nama ASC, blok ASC").
+		Limit(limit).
+		Scan(&results).Error
+	return results, err
+}
+
 func (r *WargaRepository) FindAll(page, limit int) ([]models.Warga, int64, error) {
 	var warga []models.Warga
 	var total int64

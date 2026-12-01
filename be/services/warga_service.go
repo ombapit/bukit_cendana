@@ -88,6 +88,10 @@ func (s *WargaService) FindByID(id uuid.UUID) (*models.WargaResponse, error) {
 	return &resp, nil
 }
 
+func (s *WargaService) SearchLookup(query string, limit int) ([]models.WargaLookup, error) {
+	return s.wargaRepo.SearchLookup(query, limit)
+}
+
 func (s *WargaService) FindAll(page, limit int) ([]models.WargaResponse, int64, error) {
 	warga, total, err := s.wargaRepo.FindAll(page, limit)
 	if err != nil {
