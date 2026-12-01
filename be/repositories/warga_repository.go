@@ -37,7 +37,7 @@ func (r *WargaRepository) SearchLookup(query string, limit int) ([]models.WargaL
 	err := r.db.Model(&models.Warga{}).
 		Select("id, nama, blok").
 		Where("nama ILIKE ? OR blok ILIKE ?", pattern, pattern).
-		Order("split_part(blok, '/', 1) ASC, CAST(NULLIF(split_part(blok, '/', 2), '') AS INTEGER) ASC, nama ASC").
+		Order("split_part(blok, '/', 1) ASC, CAST(NULLIF(substring(split_part(blok, '/', 2) FROM '^[0-9]+'), '') AS INTEGER) ASC NULLS LAST, nama ASC").
 		Limit(limit).
 		Scan(&results).Error
 	return results, err
@@ -50,7 +50,7 @@ func (r *WargaRepository) FindAll(page, limit int) ([]models.Warga, int64, error
 	r.db.Model(&models.Warga{}).Count(&total)
 
 	offset := (page - 1) * limit
-	err := r.db.Offset(offset).Limit(limit).Order("split_part(blok, '/', 1) ASC, CAST(NULLIF(split_part(blok, '/', 2), '') AS INTEGER) ASC, nama ASC").Find(&warga).Error
+	err := r.db.Offset(offset).Limit(limit).Order("split_part(blok, '/', 1) ASC, CAST(NULLIF(substring(split_part(blok, '/', 2) FROM '^[0-9]+'), '') AS INTEGER) ASC NULLS LAST, nama ASC").Find(&warga).Error
 	return warga, total, err
 }
 
@@ -81,7 +81,7 @@ func (r *WargaRepository) FindAllWithLastPayment(page, limit int) ([]models.Warg
 			), '') as last_payment
 		FROM warga w
 		ORDER BY split_part(w.blok, '/', 1) ASC,
-			CAST(NULLIF(split_part(w.blok, '/', 2), '') AS INTEGER) ASC,
+			CAST(NULLIF(substring(split_part(w.blok, '/', 2) FROM '^[0-9]+'), '') AS INTEGER) ASC NULLS LAST,
 			w.nama ASC
 		LIMIT ? OFFSET ?
 	`, limit, offset).Scan(&results).Error
@@ -122,7 +122,7 @@ func (r *WargaRepository) FindByTunggakan(page, limit, bulan int) ([]models.Warg
 		SELECT * FROM warga_with_payment
 		WHERE last_payment < '%s' OR last_payment = ''
 		ORDER BY split_part(blok, '/', 1) ASC,
-			CAST(NULLIF(split_part(blok, '/', 2), '') AS INTEGER) ASC,
+			CAST(NULLIF(substring(split_part(blok, '/', 2) FROM '^[0-9]+'), '') AS INTEGER) ASC NULLS LAST,
 			nama ASC
 		LIMIT %d OFFSET %d
 	`, bulanThreshold, limit, offset)).Scan(&results).Error

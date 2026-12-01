@@ -40,7 +40,7 @@ func (r *QurbanRepository) FindAll(page, limit int, search string) ([]models.Pen
 		WHERE ($1 = '' OR LOWER(p.nama) LIKE '%' || LOWER($1) || '%' OR LOWER(p.blok) LIKE '%' || LOWER($1) || '%')
 		ORDER BY
 			split_part(p.blok, '/', 1) ASC,
-			CAST(NULLIF(split_part(p.blok, '/', 2), '') AS INTEGER) ASC,
+			CAST(NULLIF(substring(split_part(p.blok, '/', 2) FROM '^[0-9]+'), '') AS INTEGER) ASC NULLS LAST,
 			p.nama ASC
 		LIMIT $2 OFFSET $3
 	`, search, limit, offset).Scan(&results).Error
