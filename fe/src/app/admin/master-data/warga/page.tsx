@@ -51,7 +51,7 @@ const KONDISI_OPTIONS = ["", "Ditinggali", "Kosong", "Disewakan", "Rusak"] as co
 
 const AGAMA_OPTIONS = ["", "Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Konghucu"] as const;
 
-const emptyForm = { nama: "", blok: "", agama: "", no_telp: "", pemilik: "", alamat_email: "", iuran: "", kondisi_rumah: "" };
+const emptyForm = { nama: "", blok: "", agama: "", no_telp: "", pemilik: "", no_telp_pemilik: "", alamat_email: "", iuran: "", kondisi_rumah: "" };
 const emptyAnggotaForm = { nama: "", status_hubungan: "", no_telp: "" };
 
 export default function WargaAdminPage() {
@@ -164,6 +164,7 @@ export default function WargaAdminPage() {
         agama: createForm.agama || undefined,
         no_telp: createForm.no_telp.trim() || undefined,
         pemilik: createForm.pemilik.trim() || undefined,
+        no_telp_pemilik: createForm.no_telp_pemilik.trim() || undefined,
         alamat_email: createForm.alamat_email.trim() || undefined,
         iuran: parseFloat(createForm.iuran) || 0,
         kondisi_rumah: createForm.kondisi_rumah || undefined,
@@ -186,6 +187,7 @@ export default function WargaAdminPage() {
       agama: w.agama || "",
       no_telp: w.no_telp || "",
       pemilik: w.pemilik || "",
+      no_telp_pemilik: w.no_telp_pemilik || "",
       alamat_email: w.alamat_email || "",
       iuran: String(w.iuran),
       kondisi_rumah: w.kondisi_rumah || "",
@@ -203,6 +205,7 @@ export default function WargaAdminPage() {
           agama: detail.agama || "",
           no_telp: detail.no_telp || "",
           pemilik: detail.pemilik || "",
+          no_telp_pemilik: detail.no_telp_pemilik || "",
           alamat_email: detail.alamat_email || "",
           iuran: String(detail.iuran),
           kondisi_rumah: detail.kondisi_rumah || "",
@@ -228,6 +231,7 @@ export default function WargaAdminPage() {
         agama: editForm.agama,
         no_telp: editForm.no_telp.trim(),
         pemilik: editForm.pemilik.trim(),
+        no_telp_pemilik: editForm.no_telp_pemilik.trim(),
         alamat_email: editForm.alamat_email.trim(),
         iuran: parseFloat(editForm.iuran) || 0,
         kondisi_rumah: editForm.kondisi_rumah,
@@ -690,7 +694,7 @@ export default function WargaAdminPage() {
             </div>
           )}
           <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2">
+            <div className="col-span-2 order-1">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Nama <span className="text-red-500">*</span>
               </label>
@@ -702,7 +706,7 @@ export default function WargaAdminPage() {
                 className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <div>
+            <div className="order-2">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Blok <span className="text-red-500">*</span>
               </label>
@@ -714,7 +718,7 @@ export default function WargaAdminPage() {
                 className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <div>
+            <div className="order-4">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Agama
               </label>
@@ -728,7 +732,7 @@ export default function WargaAdminPage() {
                 ))}
               </select>
             </div>
-            <div>
+            <div className="order-3">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 No. Telp
               </label>
@@ -740,15 +744,15 @@ export default function WargaAdminPage() {
                 className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <div>
+            <div className="order-8">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pemilik</label>
               <input type="text" value={createForm.pemilik} onChange={(e) => setCreateForm({ ...createForm, pemilik: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
-            <div>
+            <div className="order-5">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Alamat Email</label>
               <input type="email" value={createForm.alamat_email} onChange={(e) => setCreateForm({ ...createForm, alamat_email: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
-            <div>
+            <div className="order-7">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Iuran/Bulan (Rp)
               </label>
@@ -761,7 +765,7 @@ export default function WargaAdminPage() {
                 className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <div>
+            <div className="order-6">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Status Rumah
               </label>
@@ -774,6 +778,10 @@ export default function WargaAdminPage() {
                   <option key={k} value={k}>{k || "— Tidak diisi —"}</option>
                 ))}
               </select>
+            </div>
+            <div className="order-9">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">No. Telepon Pemilik</label>
+              <input type="text" value={createForm.no_telp_pemilik} onChange={(e) => setCreateForm({ ...createForm, no_telp_pemilik: e.target.value })} placeholder="08xxxxxxxxxx" className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t border-white/20 dark:border-white/10">
@@ -792,7 +800,7 @@ export default function WargaAdminPage() {
             </div>
           )}
           <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2">
+            <div className="col-span-2 order-1">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Nama <span className="text-red-500">*</span>
               </label>
@@ -803,7 +811,7 @@ export default function WargaAdminPage() {
                 className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <div>
+            <div className="order-2">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Blok <span className="text-red-500">*</span>
               </label>
@@ -814,7 +822,7 @@ export default function WargaAdminPage() {
                 className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <div>
+            <div className="order-4">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Agama
               </label>
@@ -828,7 +836,7 @@ export default function WargaAdminPage() {
                 ))}
               </select>
             </div>
-            <div>
+            <div className="order-3">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 No. Telp
               </label>
@@ -839,15 +847,15 @@ export default function WargaAdminPage() {
                 className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <div>
+            <div className="order-8">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Pemilik</label>
               <input type="text" value={editForm.pemilik} onChange={(e) => setEditForm({ ...editForm, pemilik: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
-            <div>
+            <div className="order-5">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Alamat Email</label>
               <input type="email" value={editForm.alamat_email} onChange={(e) => setEditForm({ ...editForm, alamat_email: e.target.value })} className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
-            <div>
+            <div className="order-7">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Iuran/Bulan (Rp)
               </label>
@@ -859,7 +867,7 @@ export default function WargaAdminPage() {
                 className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
-            <div>
+            <div className="order-6">
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Status Rumah
               </label>
@@ -872,6 +880,10 @@ export default function WargaAdminPage() {
                   <option key={k} value={k}>{k || "— Tidak diisi —"}</option>
                 ))}
               </select>
+            </div>
+            <div className="order-9">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">No. Telepon Pemilik</label>
+              <input type="text" value={editForm.no_telp_pemilik} onChange={(e) => setEditForm({ ...editForm, no_telp_pemilik: e.target.value })} placeholder="08xxxxxxxxxx" className="w-full px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg bg-white/50 dark:bg-white/5 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-4 border-t border-white/20 dark:border-white/10">
