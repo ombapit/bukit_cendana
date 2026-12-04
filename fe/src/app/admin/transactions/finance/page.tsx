@@ -64,6 +64,19 @@ function currentMonthStr(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
+async function imageAsDataUrl(path: string): Promise<string> {
+  try {
+    const blob = await fetch(path).then((response) => response.blob());
+    return await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => resolve(String(reader.result || ""));
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return "";
+  }
+}
+
 function formatDateOnly(year: number, monthNum: number, day: number): string {
   return `${year}-${String(monthNum).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
@@ -202,26 +215,26 @@ export default function FinancePage() {
       const pengeluaran = monthRows.filter((r) => r.debit > 0);
       const saldoAwal = beforeMonth.reduce((sum, r) => sum + (r.kredit || 0) - (r.debit || 0), 0);
       const totalPemasukan = pemasukan.reduce((sum, r) => sum + (r.kredit || 0), 0);
-      const incomeCategory = (r: Finance): string => {
+      const incomeCategory = (r: Finance): "ipl" | "lapak" | "kasbon" | "lainnya" => {
         const category = (r.kategori || "").trim().toLowerCase();
+        if (category === "ipl" || category === "lapak" || category === "kasbon" || category === "lainnya") return category;
         const text = `${r.nama_transaksi} ${r.deskripsi} ${r.referensi_tipe}`.toLowerCase();
-        if (category === "ipl" || r.referensi_tipe === "ipl" || text.includes("ipl") || text.includes("iuran")) return "ipl";
-        if (category === "lapak" || text.includes("lapak")) return "lapak";
-        if (category === "kasbon" || text.includes("kasbon")) return "kasbon";
-        return "";
+        if (text.includes("kasbon")) return "kasbon";
+        if (text.includes("lapak")) return "lapak";
+        if (text.includes("ipl") || text.includes("iuran")) return "ipl";
+        return "lainnya";
       };
-      const totalPemasukanIPL = pemasukan.filter((r) => incomeCategory(r) === "ipl").reduce((sum, r) => sum + (r.kredit || 0), 0);
+      const totalPemasukanDanaIPL = pemasukan.filter((r) => incomeCategory(r) !== "lapak").reduce((sum, r) => sum + (r.kredit || 0), 0);
       const totalPemasukanLapak = pemasukan.filter((r) => incomeCategory(r) === "lapak").reduce((sum, r) => sum + (r.kredit || 0), 0);
-      const totalPengeluaranIPL = pengeluaran.filter((r) => (r.kategori || "").trim().toLowerCase() === "ipl").reduce((sum, r) => sum + (r.debit || 0), 0);
-      const totalPengeluaranLapak = pengeluaran.filter((r) => (r.kategori || "").trim().toLowerCase() === "lapak").reduce((sum, r) => sum + (r.debit || 0), 0);
 
-      type ExpenseSection = "routine" | "nonroutine" | "kasbon";
-      type SummaryRow = { label: string; amount: number; section: ExpenseSection };
-      const summaryMap = new Map<string, SummaryRow>();
+      type ExpenseSection = "routine" | "nonroutine" | "lapak" | "kasbon";
+      type ExpenseRow = { date: string; timestamp: string; label: string; amount: number; section: ExpenseSection };
+      type IncomeRow = { date: string; label: string; amount: number; category: string };
+      const expenseRows: ExpenseRow[] = [];
       const parseAmount = (line: string): number | null => {
-        const matches = line.match(/\d{1,3}(?:[.]\d{3})+|\d+/g);
-        if (!matches?.length) return null;
-        const raw = matches[matches.length - 1].replace(/[.]/g, "");
+        const match = line.match(/(?:^|[\s:=])(?:Rp\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)\s*$/i);
+        if (!match) return null;
+        const raw = match[1].replace(/[.,]/g, "");
         const amount = Number(raw);
         return Number.isFinite(amount) && amount > 0 ? amount : null;
       };
@@ -230,10 +243,11 @@ export default function FinancePage() {
         if (category === "kasbon") return { label: "Kasbon", section: "kasbon" };
         if (category === "rutin") return { label: "Pengeluaran Rutin", section: "routine" };
         if (category === "ipl") return { label: "Pengeluaran IPL", section: "nonroutine" };
-        if (category === "lapak") return { label: "Pengeluaran Lapak", section: "nonroutine" };
+        if (category === "lapak") return { label: "Pengeluaran Lapak", section: "lapak" };
         if (category === "lainnya") return { label: "Pengeluaran Lainnya", section: "nonroutine" };
         const lower = text.toLowerCase();
         if (lower.includes("kasbon")) return { label: "Kasbon", section: "kasbon" };
+        if (lower.includes("lapak")) return { label: "Pengeluaran Lapak", section: "lapak" };
         if (lower.includes("bangunan") || lower.includes("pernak") || lower.includes("cat") || lower.includes("amplas")) return { label: "Material / Perawatan Lingkungan", section: "nonroutine" };
         if (lower.includes("pln") || lower.includes("listrik")) return { label: "Listrik Pos Satpam", section: "routine" };
         if (lower.includes("pdam")) return { label: "PDAM Balai Warga", section: "routine" };
@@ -242,7 +256,7 @@ export default function FinancePage() {
         if (lower.includes("satpam") || lower.includes("security")) return { label: "Gaji Petugas Keamanan / Satpam", section: "routine" };
         if (lower.includes("gaji kebersihan") || lower.includes("bpjs")) return { label: "Gaji Kebersihan + BPJS", section: "routine" };
         if (lower.includes("sampah")) return { label: "Bayar Sampah", section: "routine" };
-        if (lower.includes("nasrani")) return { label: "Dana Hak Nasrani", section: "routine" };
+        if (lower.includes("nasrani")) return { label: "Dana Nasrani", section: "routine" };
         if (lower.includes("posyandu")) return { label: "Posyandu", section: "routine" };
         if (lower.includes("dkm")) return { label: "Dana DKM", section: "routine" };
         if (lower.includes("galon") || lower.includes("air")) return { label: "Air Galon Pos / Balai Warga", section: "nonroutine" };
@@ -255,70 +269,84 @@ export default function FinancePage() {
         if (lower.includes("germor")) return { label: "Germor", section: "nonroutine" };
         return { label: text.split(":")[0].trim() || "Lain-lain", section: isRoutineExpense({ ...({} as Finance), nama_transaksi: text, deskripsi: "", kategori: "" }) ? "routine" : "nonroutine" };
       };
-      const addSummary = (label: string, amount: number, section: ExpenseSection) => {
-        const existing = summaryMap.get(label);
-        summaryMap.set(label, { label, section, amount: (existing?.amount || 0) + amount });
-      };
-      const normalizeIncome = (r: Finance): string => {
-        const text = `${r.nama_transaksi} ${r.deskripsi} ${r.kategori} ${r.referensi_tipe}`.toLowerCase();
-        const kategori = r.kategori?.trim();
-        const category = (kategori || "").toLowerCase();
-        if (category === "kasbon" || text.includes("kasbon")) return "Penerimaan Kasbon";
-        if (category === "lapak" || text.includes("lapak")) return "Penerimaan Lapak";
-        if (category === "ipl" || r.referensi_tipe === "ipl" || text.includes("ipl") || text.includes("iuran")) return "Penerimaan IPL";
-        if (category === "lainnya") return "Penerimaan Lainnya";
-
-        return r.nama_transaksi.split(":")[0].trim() || "Penerimaan Lain-lain";
-      };
+      const cleanExpenseLine = (line: string): string => line
+        .replace(/\s*(?:rp\s*)?\d{1,3}(?:[.,]\d{3})+\s*$/i, "")
+        .replace(/\s*(?:rp\s*)?\d+\s*$/i, "")
+        .replace(/[\s:=-]+$/, "")
+        .trim() || line.trim();
+      const cleanExpenseName = (name: string): string => name.replace(/dana hak nasrani/gi, "Dana Nasrani").trim();
+      const normalizeIncome = (r: Finance): string => ({
+        ipl: "Penerimaan IPL",
+        lapak: "Penerimaan Lapak",
+        kasbon: "Penerimaan Kasbon",
+        lainnya: "Penerimaan Lainnya",
+      })[incomeCategory(r)];
       const incomeMap = new Map<string, number>();
       pemasukan.forEach((r) => {
-        const label = normalizeIncome(r);
-        incomeMap.set(label, (incomeMap.get(label) || 0) + (r.kredit || 0));
+        const category = normalizeIncome(r);
+        incomeMap.set(category, (incomeMap.get(category) || 0) + (r.kredit || 0));
       });
-      const incomeRows = Array.from(incomeMap.entries())
-        .map(([label, amount]) => ({ label, amount }))
+      const incomeRows: IncomeRow[] = Array.from(incomeMap.entries())
+        .map(([category, amount]) => ({ date: "", label: category, amount, category }))
         .filter((r) => r.amount > 0)
-        .sort((a, b) => a.label.localeCompare(b.label));
+        .sort((a, b) => a.category.localeCompare(b.category));
       pengeluaran.forEach((r) => {
         const lines = splitLines(r.deskripsi);
-        if (!lines.length) {
-          const info = normalizeExpense(r.nama_transaksi, r.kategori);
-          addSummary(info.label, r.debit || 0, info.section);
-          return;
-        }
-        let allocated = 0;
-        lines.forEach((line) => {
-          const amount = parseAmount(line);
-          if (!amount) return;
-          const info = normalizeExpense(line, r.kategori);
-          addSummary(info.label, amount, info.section);
-          allocated += amount;
-        });
-        const diff = Math.round((r.debit || 0) - allocated);
-        if (Math.abs(diff) > 0) {
-          const info = allocated > 0
-            ? { label: "Lain-lain", section: r.kategori.trim().toLowerCase() === "kasbon" ? "kasbon" as const : "nonroutine" as const }
-            : normalizeExpense(r.nama_transaksi, r.kategori);
-          addSummary(info.label, diff, info.section);
+        const info = normalizeExpense(r.nama_transaksi, r.kategori);
+        const parsedLines = lines.map((line) => ({ line, amount: parseAmount(line) })).filter((item): item is { line: string; amount: number } => item.amount !== null);
+        const parsedTotal = parsedLines.reduce((sum, item) => sum + item.amount, 0);
+        if (info.section === "routine") {
+          expenseRows.push({ date: "", timestamp: r.timestamp, label: cleanExpenseName(r.nama_transaksi) || "Pengeluaran Rutin", amount: r.debit || 0, section: "routine" });
+        } else if (parsedLines.length && parsedTotal === r.debit) {
+          parsedLines.forEach(({ line, amount }) => {
+            expenseRows.push({ date: formatTanggal(r.timestamp), timestamp: r.timestamp, label: cleanExpenseLine(line), amount, section: info.section });
+          });
+        } else {
+          const detail = r.deskripsi?.trim();
+          const label = detail ? `${cleanExpenseName(r.nama_transaksi)} - ${detail}` : cleanExpenseName(r.nama_transaksi);
+          expenseRows.push({ date: formatTanggal(r.timestamp), timestamp: r.timestamp, label, amount: r.debit || 0, section: info.section });
         }
       });
-      const summaryRows = Array.from(summaryMap.values()).filter((r) => r.amount > 0);
-      const routineRows = summaryRows.filter((r) => r.section === "routine").sort((a, b) => a.label.localeCompare(b.label));
-      const nonRoutineRows = summaryRows.filter((r) => r.section === "nonroutine").sort((a, b) => a.label.localeCompare(b.label));
-      const kasbonRows = summaryRows.filter((r) => r.section === "kasbon").sort((a, b) => a.label.localeCompare(b.label));
+      const routineMap = new Map<string, ExpenseRow>();
+      expenseRows.filter((r) => r.section === "routine").forEach((row) => {
+        const existing = routineMap.get(row.label);
+        routineMap.set(row.label, existing ? { ...existing, amount: existing.amount + row.amount } : { ...row, date: "" });
+      });
+      const routineRows = Array.from(routineMap.values()).sort((a, b) => a.label.localeCompare(b.label));
+      const byDate = (a: ExpenseRow, b: ExpenseRow) => a.timestamp.localeCompare(b.timestamp);
+      const nonRoutineRows = expenseRows.filter((r) => r.section === "nonroutine").sort(byDate);
+      const lapakRows = expenseRows.filter((r) => r.section === "lapak").sort(byDate);
+      const kasbonRows = expenseRows.filter((r) => r.section === "kasbon").sort(byDate);
       const totalRutin = routineRows.reduce((sum, r) => sum + r.amount, 0);
       const totalTidakRutin = nonRoutineRows.reduce((sum, r) => sum + r.amount, 0);
+      const totalPengeluaranLapak = lapakRows.reduce((sum, r) => sum + r.amount, 0);
       const totalKasbon = kasbonRows.reduce((sum, r) => sum + r.amount, 0);
-      const totalPengeluaran = totalRutin + totalTidakRutin + totalKasbon;
-      const saldoIPL = totalPemasukanIPL - totalRutin - totalPengeluaranIPL;
+      const totalPengeluaran = totalRutin + totalTidakRutin + totalPengeluaranLapak + totalKasbon;
+      const saldoAwalPerSumber = beforeMonth.reduce((saldo, r) => {
+        if (incomeCategory(r) === "lapak") saldo.lapak += r.kredit || 0;
+        else saldo.ipl += r.kredit || 0;
+        if (r.debit > 0) {
+          if (normalizeExpense(r.nama_transaksi, r.kategori).section === "lapak") saldo.lapak -= r.debit;
+          else saldo.ipl -= r.debit;
+        }
+        return saldo;
+      }, { ipl: 0, lapak: 0 });
+      const saldoIPL = totalPemasukanDanaIPL - totalRutin - totalTidakRutin - totalKasbon;
       const saldoLapak = totalPemasukanLapak - totalPengeluaranLapak;
       const surplus = totalPemasukan - totalPengeluaran;
       const saldoAkhir = saldoAwal + surplus;
+      const saldoAkhirIPL = saldoAwalPerSumber.ipl + saldoIPL;
+      const saldoAkhirLapak = saldoAwalPerSumber.lapak + saldoLapak;
 
       const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const pageWidth = doc.internal.pageSize.getWidth();
-      const money = (value: number) => formatRp(value).replace("Rp", "Rp ");
-      let y = 14;
+      const money = (value: number) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(value);
+      const [logo, rightLogo] = await Promise.all([imageAsDataUrl("/logo-surat.png"), imageAsDataUrl("/logo-kanan.png")]);
+      const left = 20;
+      const right = pageWidth - 20;
+      if (logo) doc.addImage(logo, "PNG", left, 13, 18, 18);
+      if (rightLogo) doc.addImage(rightLogo, "PNG", right - 18, 13, 18, 18);
+      let y = 16;
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(11);
@@ -343,40 +371,50 @@ export default function FinancePage() {
         styles: { fontSize: 8.5, cellPadding: 2.2, overflow: "linebreak", valign: "middle" },
         headStyles: { fillColor: [31, 78, 121], textColor: 255, halign: "center" },
         columnStyles: {
-          0: { cellWidth: 18, halign: "center" },
-          1: { cellWidth: 108 },
-          2: { cellWidth: 55, halign: "right" },
+          0: { cellWidth: 12, halign: "center" },
+          1: { cellWidth: 30 },
+          2: { cellWidth: 96 },
+          3: { cellWidth: 43, halign: "right" },
         },
-        head: [["No", "Uraian", "Jumlah"]],
+        head: [["No", "Tanggal", "Uraian", "Jumlah (Rp)"]],
         body: [
-          ["(I)", "Saldo Awal", money(saldoAwal)],
-          ["", "", ""],
-          ["(II)", "Penerimaan", ""],
-          ...incomeRows.map((r, i) => [String(i + 1), r.label, money(r.amount)]),
-          ["", "Jumlah (II)", money(totalPemasukan)],
-          ["", "", ""],
-          ["(III)", "Pengeluaran Rutin", ""],
-          ...routineRows.map((r, i) => [String(i + 1), r.label, money(r.amount)]),
-          ["", "Jumlah (III)", money(totalRutin)],
-          ["", "", ""],
-          ["(IV)", "Pengeluaran Tidak Rutin", ""],
-          ...nonRoutineRows.map((r, i) => [String(i + 1), r.label, money(r.amount)]),
-          ["", "Jumlah (IV)", money(totalTidakRutin)],
-          ["(V)", "Pengeluaran Kasbon", ""],
-          ...kasbonRows.map((r, i) => [String(i + 1), r.label, money(r.amount)]),
-          ["", "Jumlah (V)", money(totalKasbon)],
-          ["", "", ""],
-          ["", "Saldo IPL (Penerimaan IPL - Pengeluaran Rutin - Pengeluaran IPL)", money(saldoIPL)],
-          ["", "Saldo Lapak (Penerimaan Lapak - Pengeluaran Lapak)", money(saldoLapak)],
-          ["", "", ""],
-          ["(VI)", "(Defisit) / Surplus (II-III-IV-V)", money(surplus)],
-          ["", "", ""],
-          ["", "SALDO AKHIR KAS (I + VI)", money(saldoAkhir)],
+          ["(I)", "", "Saldo Awal", ""],
+          ["1", "", "Saldo Awal IPL", money(saldoAwalPerSumber.ipl)],
+          ["2", "", "Saldo Awal Lapak", money(saldoAwalPerSumber.lapak)],
+          ["", "", "Jumlah (I)", money(saldoAwal)],
+          ["", "", "", ""],
+          ["(II)", "", "Penerimaan", ""],
+          ...incomeRows.map((r, i) => [String(i + 1), r.date, r.label, money(r.amount)]),
+          ["", "", "Jumlah (II)", money(totalPemasukan)],
+          ["", "", "", ""],
+          ["(III)", "", "Pengeluaran Rutin", ""],
+          ...routineRows.map((r, i) => [String(i + 1), r.date, r.label, money(r.amount)]),
+          ["", "", "Jumlah (III)", money(totalRutin)],
+          ["", "", "", ""],
+          ["(IV)", "", "Pengeluaran Tidak Rutin", ""],
+          ...nonRoutineRows.map((r, i) => [String(i + 1), r.date, r.label, money(r.amount)]),
+          ["", "", "Jumlah (IV)", money(totalTidakRutin)],
+          ["(V)", "", "Pengeluaran Lapak", ""],
+          ...lapakRows.map((r, i) => [String(i + 1), r.date, r.label, money(r.amount)]),
+          ["", "", "Jumlah (V)", money(totalPengeluaranLapak)],
+          ["(VI)", "", "Pengeluaran Kasbon", ""],
+          ...kasbonRows.map((r, i) => [String(i + 1), r.date, r.label, money(r.amount)]),
+          ["", "", "Jumlah (VI)", money(totalKasbon)],
+          ["", "", "", ""],
+          ["", "", "Perubahan Saldo IPL Bulan Ini (Penerimaan IPL/Kasbon/Lainnya - Pengeluaran Rutin - Pengeluaran Tidak Rutin - Pengeluaran Kasbon)", money(saldoIPL)],
+          ["", "", "Perubahan Saldo Lapak Bulan Ini (Penerimaan Lapak - Pengeluaran Lapak)", money(saldoLapak)],
+          ["", "", "", ""],
+          ["(VII)", "", "(Defisit) / Surplus (II-III-IV-V-VI)", money(surplus)],
+          ["", "", "", ""],
+          ["", "", "Saldo Akhir Kas (I + VII)", ""],
+          ["1", "", "Saldo Akhir IPL", money(saldoAkhirIPL)],
+          ["2", "", "Saldo Akhir Lapak", money(saldoAkhirLapak)],
+          ["", "", "JUMLAH SALDO AKHIR KAS", money(saldoAkhir)],
         ],
         didParseCell: (data) => {
           const raw = data.row.raw as unknown;
-          const label = Array.isArray(raw) ? String(raw[1] || "") : "";
-          if (["Saldo Awal", "Penerimaan", "Pengeluaran Rutin", "Pengeluaran Tidak Rutin", "Pengeluaran Kasbon"].includes(label)) {
+          const label = Array.isArray(raw) ? String(raw[2] || "") : "";
+          if (["Saldo Awal", "Penerimaan", "Pengeluaran Rutin", "Pengeluaran Tidak Rutin", "Pengeluaran Lapak", "Pengeluaran Kasbon"].includes(label)) {
             data.cell.styles.fontStyle = "bold";
             data.cell.styles.fillColor = [242, 242, 242];
           }
@@ -384,7 +422,7 @@ export default function FinancePage() {
             data.cell.styles.fontStyle = "bold";
             data.cell.styles.fillColor = [255, 242, 204];
           }
-          if (label.includes("SALDO AKHIR")) {
+          if (label === "Saldo Akhir Kas (I + VII)" || label === "JUMLAH SALDO AKHIR KAS") {
             data.cell.styles.fontStyle = "bold";
             data.cell.styles.fillColor = [217, 234, 211];
           }

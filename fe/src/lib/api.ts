@@ -5,8 +5,7 @@ const api = axios.create({
   headers: { "Content-Type": "application/json" },
 });
 
-// Daftar endpoint publik yang TIDAK membutuhkan token Authorization
-// Hanya method GET pada endpoint ini yang publik
+// Endpoint publik tidak memerlukan token Authorization.
 const PUBLIC_GET_ENDPOINTS = [
   "/warga",
   "/finance",
@@ -17,6 +16,7 @@ const PUBLIC_GET_ENDPOINTS = [
   "/auth/login",
   "/auth/refresh",
 ];
+const PUBLIC_POST_ENDPOINTS = ["/surat", "/activity-logs", "/warga-updates", "/ipl-payments"];
 
 function isPublicEndpoint(url: string | undefined, method: string | undefined): boolean {
   if (!url) return false;
@@ -33,7 +33,21 @@ function isPublicEndpoint(url: string | undefined, method: string | undefined): 
     );
   }
 
+  if (method?.toUpperCase() === "POST") {
+    return PUBLIC_POST_ENDPOINTS.includes(url);
+  }
+
   return false;
+}
+
+function clearSessionAndRedirectAdmin() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("refresh_token");
+  // AuthProvider berjalan juga di halaman publik; hanya area admin yang perlu login.
+  if (window.location.pathname === "/admin" || window.location.pathname.startsWith("/admin/")) {
+    window.location.href = "/login";
+  }
 }
 
 api.interceptors.request.use((config) => {
@@ -56,14 +70,14 @@ api.interceptors.response.use(
 
     // Jika ini endpoint publik dan terjadi 401, JANGAN redirect ke login
     // Biarkan caller menangani errornya sendiri
-    if (isPublicEndpoint(original.url, original.method)) {
+    if (isPublicEndpoint(original?.url, original?.method)) {
       return Promise.reject(error);
     }
 
-    if (error.response?.status === 401 && !original._retry) {
+    if (error.response?.status === 401 && original && !original._retry) {
       original._retry = true;
 
-      const refreshToken = localStorage.getItem("refresh_token");
+      const refreshToken = typeof window !== "undefined" ? localStorage.getItem("refresh_token") : null;
       if (refreshToken) {
         try {
           const res = await axios.post(
@@ -76,12 +90,10 @@ api.interceptors.response.use(
           original.headers.Authorization = `Bearer ${access_token}`;
           return api(original);
         } catch {
-          localStorage.clear();
-          window.location.href = "/login";
+          clearSessionAndRedirectAdmin();
         }
       } else {
-        localStorage.clear();
-        window.location.href = "/login";
+        clearSessionAndRedirectAdmin();
       }
     }
 
