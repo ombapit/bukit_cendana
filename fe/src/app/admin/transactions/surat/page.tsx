@@ -121,7 +121,7 @@ async function downloadDomisiliPdf(surat: Surat) {
   doc.setFont("times", "normal"); doc.setFontSize(10); doc.text(`Nomor: ${surat.nomor_surat || "-"}`, pageWidth / 2, 57, { align: "center" });
   let y = 66; doc.setFontSize(12); doc.text("Yang bertanda tangan di bawah ini menerangkan bahwa:", left, y); y += 7;
   const rows: Array<[string, string]> = [["Nama", surat.nama_pemohon], ["Jenis Kelamin", value("jenis_kelamin")], ["NIK", surat.nik || "-"], ["Tempat, Tanggal Lahir", `${value("tempat_lahir")}, ${formatDate(detail.tanggal_lahir)}`], ["Agama", value("agama")], ["Status Perkawinan", value("status_perkawinan")], ["Pekerjaan", value("pekerjaan")], ["Kewarganegaraan", value("kewarganegaraan")], ["Alamat Pemohon", surat.alamat || "-"]];
-  rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, left, y); doc.setFont("times", "normal"); doc.text(":", left + 42, y); const lines = doc.splitTextToSize(content, right - left - 48); doc.text(lines, left + 47, y); y += Math.max(6, lines.length * 5); });
+  rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, left, y); doc.setFont("times", "normal"); doc.text(":", left + 48, y); const lines = doc.splitTextToSize(content, right - left - 54); doc.text(lines, left + 53, y); y += Math.max(6, lines.length * 5); });
   const addParagraph = (content: string) => { const lines = doc.splitTextToSize(content, right - left) as string[]; doc.text(lines, left, y); y += lines.length * 4.5 + 3; };
   y += 2;
   const residenceDetails = [
