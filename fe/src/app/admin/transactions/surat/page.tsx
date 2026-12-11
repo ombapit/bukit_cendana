@@ -104,7 +104,7 @@ function drawPdfTitle(doc: jsPDF, title: string, x: number, y: number) {
 
 async function downloadDomisiliPdf(surat: Surat) {
   const detail = surat.detail_data || {};
-  const value = (key: string) => String(detail[key] ?? "-");
+  const value = (key: string) => hasValue(detail[key]) ? String(detail[key]) : "-";
   const logo = await imageAsDataUrl("/logo-surat.png"); const rightLogo = await imageAsDataUrl("/logo-kanan.png");
   const tanggalSurat = formatDate(surat.approved_at || new Date().toISOString());
   const doc = new jsPDF({ unit: "mm", format: "a4" });
@@ -120,10 +120,21 @@ async function downloadDomisiliPdf(surat: Surat) {
   doc.setFont("times", "bold"); doc.setFontSize(14); drawPdfTitle(doc, "SURAT KETERANGAN DOMISILI", pageWidth / 2, 51);
   doc.setFont("times", "normal"); doc.setFontSize(10); doc.text(`Nomor: ${surat.nomor_surat || "-"}`, pageWidth / 2, 57, { align: "center" });
   let y = 66; doc.setFontSize(12); doc.text("Yang bertanda tangan di bawah ini menerangkan bahwa:", left, y); y += 7;
-  const rows: Array<[string, string]> = [["Nama", surat.nama_pemohon], ["Jenis Kelamin", value("jenis_kelamin")], ["NIK", surat.nik || "-"], ["Tempat/Tanggal Lahir", `${value("tempat_lahir")}, ${formatDate(detail.tanggal_lahir)}`], ["Agama", value("agama")], ["Status Perkawinan", value("status_perkawinan")], ["Pekerjaan", value("pekerjaan")], ["Kewarganegaraan", value("kewarganegaraan")], ["Alamat Pemohon", surat.alamat || "-"]];
+  const rows: Array<[string, string]> = [["Nama", surat.nama_pemohon], ["Jenis Kelamin", value("jenis_kelamin")], ["NIK", surat.nik || "-"], ["Tempat, Tanggal Lahir", `${value("tempat_lahir")}, ${formatDate(detail.tanggal_lahir)}`], ["Agama", value("agama")], ["Status Perkawinan", value("status_perkawinan")], ["Pekerjaan", value("pekerjaan")], ["Kewarganegaraan", value("kewarganegaraan")], ["Alamat Pemohon", surat.alamat || "-"]];
   rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, left, y); doc.setFont("times", "normal"); doc.text(":", left + 42, y); const lines = doc.splitTextToSize(content, right - left - 48); doc.text(lines, left + 47, y); y += Math.max(6, lines.length * 5); });
-  y += 2; const domicile = `Benar nama tersebut di atas saat ini berdomisili di ${value("alamat_domisili")}, Blok ${value("blok")}, RT 006 RW IX, Kelurahan Sukamaju, Kecamatan Jonggol, Kabupaten Bogor, Provinsi Jawa Barat.`; const domicileLines = doc.splitTextToSize(domicile, right - left); doc.text(domicileLines, left, y); y += domicileLines.length * 4.5 + 3;
-  const purposeLines = doc.splitTextToSize(`Surat Keterangan Domisili ini dipergunakan untuk: ${value("keperluan_domisili")}.`, right - left); doc.text(purposeLines, left, y); y += purposeLines.length * 4.5 + 3;
+  const addParagraph = (content: string) => { const lines = doc.splitTextToSize(content, right - left) as string[]; doc.text(lines, left, y); y += lines.length * 4.5 + 3; };
+  y += 2;
+  const residenceDetails = [
+    hasValue(detail.mulai_tinggal) ? `mulai tinggal sejak ${formatDate(detail.mulai_tinggal)}` : "",
+    hasValue(detail.status_tempat_tinggal) ? `status tempat tinggal: ${value("status_tempat_tinggal")}` : "",
+  ].filter(Boolean);
+  const alamatDomisili = value("alamat_domisili");
+  const blok = value("blok");
+  const alamatDenganBlok = blok !== "-" && !alamatDomisili.toLowerCase().includes(blok.toLowerCase()) ? `${alamatDomisili}, Blok ${blok}` : alamatDomisili;
+  const domicile = `Benar nama tersebut di atas saat ini berdomisili di ${alamatDenganBlok}, RT 006 RW IX, Kelurahan Sukamaju, Kecamatan Jonggol, Kabupaten Bogor, Provinsi Jawa Barat${residenceDetails.length ? `, ${residenceDetails.join(", ")}` : ""}.`;
+  addParagraph(domicile);
+  addParagraph(`Surat Keterangan Domisili ini dipergunakan untuk: ${value("keperluan_domisili")}.${hasValue(detail.berlaku_sampai) ? ` Berlaku sampai ${formatDate(detail.berlaku_sampai)}.` : ""}`);
+  if (hasValue(surat.keterangan)) addParagraph(`Keterangan tambahan: ${surat.keterangan?.trim()}`);
   const closingLines = doc.splitTextToSize("Demikian surat keterangan ini dibuat dengan sebenarnya, agar yang berkepentingan menjadi maklum.", right - left); doc.text(closingLines, left, y); y += closingLines.length * 4.5 + 5;
   doc.text(`Sukamaju, ${tanggalSurat}`, right, y, { align: "right" }); y += 8;
   doc.text("Pemohon", left + 28, y, { align: "center" }); doc.text("Mengetahui,", right - 35, y, { align: "center" }); y += 5; doc.text("Ketua RT 006/RW IX", right - 35, y, { align: "center" }); y += 22;
@@ -184,23 +195,24 @@ async function downloadKematianPdf(surat: Surat) {
     y += 7;
     rows.forEach(([label, content]) => {
       doc.setFont("times", "normal");
-      doc.text(label, left, y);
+      const labelLines = doc.splitTextToSize(label, 50) as string[];
+      doc.text(labelLines, left, y);
       doc.text(":", left + 53, y);
       const lines = doc.splitTextToSize(content || "-", right - left - 59) as string[];
       doc.text(lines, left + 58, y);
-      y += Math.max(6.5, lines.length * 5 + 1);
+      y += Math.max(6.5, Math.max(labelLines.length, lines.length) * 5 + 1);
     });
   };
   section("Data Pemohon / Pelapor", [
     ["Nama", surat.nama_pemohon],
     ["NIK", surat.nik || "-"],
     ["Alamat", surat.alamat || "-"],
-    ["Hubungan dengan almarhum", value("hubungan_pelapor")],
+    ["Hubungan dengan Almarhum/Almarhumah", value("hubungan_pelapor")],
   ]);
   section("Data Almarhum / Almarhumah", [
     ["Nama", value("nama_almarhum")],
     ["NIK", value("nik_almarhum")],
-    ["Tempat / Tanggal Lahir", `${value("tempat_lahir_almarhum")}, ${formatDate(detail.tanggal_lahir_almarhum)}`],
+    ["Tempat, Tanggal Lahir", `${value("tempat_lahir_almarhum")}, ${formatDate(detail.tanggal_lahir_almarhum)}`],
     ["Agama", value("agama_almarhum")],
     ["Tempat Meninggal", value("tempat_meninggal")],
     ["Tanggal Meninggal", formatDate(detail.tanggal_meninggal)],
@@ -225,6 +237,7 @@ async function downloadPindahPdf(surat: Surat) {
   const detail = surat.detail_data || {}; const logo = await imageAsDataUrl("/logo-surat.png"); const rightLogo = await imageAsDataUrl("/logo-kanan.png"); const doc = new jsPDF({ unit: "mm", format: "a4" }); const pageWidth = doc.internal.pageSize.getWidth(); const left = 20; const right = pageWidth - 20;
   doc.setFont("times", "normal"); doc.setTextColor(20, 20, 20); if (logo) { doc.addImage(logo, "PNG", left, 13, 18, 18); doc.addImage(rightLogo || logo, "PNG", right - 18, 13, 18, 18); } doc.setFont("times", "bold"); doc.setFontSize(12); doc.text("KETUA RT. 006 / RW. IX CLUSTER BUKIT CENDANA", pageWidth / 2, 16, { align: "center" }); doc.setFontSize(11); doc.text("DESA SUKAMAJU - KECAMATAN JONGGOL", pageWidth / 2, 23, { align: "center" }); doc.text("KABUPATEN BOGOR - JAWA BARAT 16830", pageWidth / 2, 30, { align: "center" }); doc.setLineWidth(0.7); doc.line(left, 38, right, 38); doc.setLineWidth(0.2); doc.line(left, 40, right, 40); doc.setFontSize(14); drawPdfTitle(doc, "SURAT KETERANGAN PINDAH", pageWidth / 2, 52); doc.setFont("times", "normal"); doc.setFontSize(10); doc.text(`No. ${surat.nomor_surat || "-"}`, pageWidth / 2, 59, { align: "center" });
   let y = 70; doc.setFontSize(12); doc.text("Yang bertanda tangan di bawah ini menerangkan bahwa:", left, y); y += 8; const rows: Array<[string, string]> = [["Nama Pemohon", surat.nama_pemohon], ["NIK", surat.nik || "-"], ["Alamat Asal", surat.alamat || "-"], ["Alamat Tujuan", String(detail.alamat_tujuan ?? "-")], ["Alasan Pindah", String(detail.alasan_pindah ?? "-")], ["Jumlah Anggota Keluarga", String(detail.jumlah_anggota ?? "-")], ["Tanggal Pindah", formatDate(detail.tanggal_pindah)]]; rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, left, y); doc.setFont("times", "normal"); doc.text(":", left + 55, y); const lines = doc.splitTextToSize(content, right - left - 61); doc.text(lines, left + 60, y); y += Math.max(6.5, lines.length * 5 + 1); });
+  if (hasValue(surat.keterangan)) { const noteLines = doc.splitTextToSize(`Keterangan tambahan: ${surat.keterangan?.trim()}`, right - left) as string[]; y += 4; doc.text(noteLines, left, y); y += noteLines.length * 5; }
   y += 4; const closing = doc.splitTextToSize("Demikian surat keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.", right - left); doc.text(closing, left, y); y += closing.length * 5 + 8; const signY = y; doc.text("Ketua RW. IX", left + 30, signY + 3, { align: "center" }); doc.text("Ketua RT. 006", right - 30, signY + 3, { align: "center" }); doc.text("Sukamaju, ____________________", right, signY - 4, { align: "right" }); doc.setFont("times", "bold"); doc.text("( Nur Hadi S S.pd. )", left + 30, signY + 23, { align: "center" }); doc.text("( Harsono Tri Atmodjo )", right - 30, signY + 23, { align: "center" }); doc.save(`surat-pindah-${surat.nama_pemohon.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}.pdf`);
 }
 
