@@ -57,6 +57,7 @@ func saveUploadedFile(c *gin.Context, field string) string {
 // @Security    BearerAuth
 // @Param       page  query int false "Nomor halaman" default(1)
 // @Param       limit query int false "Jumlah per halaman" default(20)
+// @Param       periode query string false "Periode IPL format YYYYMM"
 // @Success     200 {object} utils.APIResponse{data=[]models.IPLResponse,meta=utils.Meta}
 // @Router      /ipls [get]
 func (h *IPLHandler) FindAll(c *gin.Context) {
@@ -64,6 +65,7 @@ func (h *IPLHandler) FindAll(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
 	search := c.DefaultQuery("search", "")
 	blok := c.DefaultQuery("blok", "")
+	periode := c.DefaultQuery("periode", "")
 
 	if page < 1 {
 		page = 1
@@ -72,7 +74,7 @@ func (h *IPLHandler) FindAll(c *gin.Context) {
 		limit = 20
 	}
 
-	ipls, total, err := h.iplService.FindAll(page, limit, search, blok)
+	ipls, total, err := h.iplService.FindAll(page, limit, search, blok, periode)
 	if err != nil {
 		utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
 		return

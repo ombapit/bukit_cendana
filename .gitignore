@@ -43,3 +43,4 @@ Thumbs.db
 # ── Misc ─────────────────────────────────────
 coverage/
 .cache/
+.gocache/

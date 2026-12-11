@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { iplService, wargaService } from "@/lib/services";
+import { printPaymentReceipt } from "@/lib/payment-receipt";
 import { Button } from "@/components/ui/button";
 import { SkeletonTable } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
@@ -17,6 +18,7 @@ import {
   ChevronRight,
   ImageIcon,
   CalendarDays,
+  Printer,
 } from "lucide-react";
 
 const bulanIndonesia: Record<string, string> = {
@@ -177,6 +179,7 @@ export default function IPLListPage() {
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [filterBlok, setFilterBlok] = useState("");
+  const [filterPeriode, setFilterPeriode] = useState("");
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
@@ -223,6 +226,19 @@ export default function IPLListPage() {
     setTimeout(() => setErrorMsg(""), 5000);
   };
 
+  const printReceipt = (ipl: IPL) => {
+    printPaymentReceipt({
+      id: ipl.id,
+      type: "IPL",
+      payer: ipl.warga_nama,
+      block: ipl.warga_blok,
+      period: ipl.tanggal_ipl,
+      amount: ipl.nominal,
+      method: ipl.metode_pembayaran,
+      paidAt: ipl.created_at,
+    }).catch(() => showError("Gagal membuat kuitansi IPL."));
+  };
+
   // Close warga dropdown on outside click
   useEffect(() => {
     if (!wargaDropdownOpen) return;
@@ -256,13 +272,10 @@ export default function IPLListPage() {
     return () => clearTimeout(t);
   }, [search]);
 
-  // Reset ke page 1 saat filter blok berubah
-  useEffect(() => { setPage(1); }, [filterBlok]);
-
   const fetchIPLs = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await iplService.getAll(page, limit, debouncedSearch, filterBlok);
+      const res = await iplService.getAll(page, limit, debouncedSearch, filterBlok, inputMonthToYYYYMM(filterPeriode));
       const body = res.data;
       setIpls(body?.data || []);
       setTotal(body?.meta?.total || 0);
@@ -271,7 +284,7 @@ export default function IPLListPage() {
       setIpls([]);
     }
     setLoading(false);
-  }, [page, debouncedSearch, filterBlok]);
+  }, [page, debouncedSearch, filterBlok, filterPeriode]);
 
   useEffect(() => {
     fetchIPLs();
@@ -472,6 +485,14 @@ export default function IPLListPage() {
       render: (ipl: IPL) => (
         <div className="flex gap-1">
           <button
+            onClick={() => printReceipt(ipl)}
+            className="p-1.5 rounded-lg hover:bg-blue-500/10 transition-colors"
+            title="Cetak kuitansi IPL"
+            aria-label="Cetak kuitansi IPL"
+          >
+            <Printer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+          </button>
+          <button
             onClick={() => openEdit(ipl)}
             className="p-1.5 rounded-lg hover:bg-white/40 dark:hover:bg-white/5 transition-colors"
             title="Edit IPL"
@@ -519,12 +540,12 @@ export default function IPLListPage() {
       )}
 
       {/* Search & Filter */}
-      <div className="mb-4 flex flex-col sm:flex-row gap-2">
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-end gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 dark:text-gray-500" />
           <input
             type="text"
-            placeholder="Cari nama atau periode..."
+            placeholder="Cari nama atau blok..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-10 pr-4 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-transparent backdrop-blur-sm dark:text-slate-100 dark:placeholder:text-gray-500"
@@ -532,7 +553,7 @@ export default function IPLListPage() {
         </div>
         <select
           value={filterBlok}
-          onChange={(e) => setFilterBlok(e.target.value)}
+          onChange={(e) => { setFilterBlok(e.target.value); setPage(1); }}
           className="px-3 py-2 text-sm border border-white/30 dark:border-white/10 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white/50 dark:bg-white/5 dark:text-slate-100 sm:w-48"
         >
           <option value="">Semua Blok</option>
@@ -540,6 +561,17 @@ export default function IPLListPage() {
             <option key={b} value={b}>{b}</option>
           ))}
         </select>
+        <div className="sm:w-56">
+          <label className="block mb-1 text-xs text-gray-600 dark:text-gray-400">Periode IPL</label>
+          <div className="flex items-center gap-1">
+            <div className="min-w-0 flex-1">
+              <MonthInput value={filterPeriode} onChange={(value) => { setFilterPeriode(value); setPage(1); }} label="periode IPL" />
+            </div>
+            {filterPeriode && (
+              <button type="button" onClick={() => { setFilterPeriode(""); setPage(1); }} className="px-2 py-2 text-sm text-gray-500 hover:text-red-700 dark:text-gray-400 dark:hover:text-red-400" aria-label="Hapus filter periode" title="Hapus filter periode">×</button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Table */}
@@ -560,6 +592,9 @@ export default function IPLListPage() {
                       <span className="inline-block mt-1 px-2 py-0.5 text-xs rounded bg-red-700/10 text-red-700 dark:bg-red-700/20 dark:text-red-400 font-medium">{ipl.warga_blok}</span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
+                      <button onClick={() => printReceipt(ipl)} className="p-1.5 rounded-lg hover:bg-blue-500/10 transition-colors" title="Cetak kuitansi IPL" aria-label="Cetak kuitansi IPL">
+                        <Printer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      </button>
                       <button onClick={() => openEdit(ipl)} className="p-1.5 rounded-lg hover:bg-white/40 dark:hover:bg-white/5 transition-colors" title="Edit">
                         <Pencil className="w-4 h-4 text-gray-600 dark:text-gray-400" />
                       </button>

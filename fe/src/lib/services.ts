@@ -296,10 +296,11 @@ export const pengumumanKategoriService = {
 
 // ============ IPL ============
 export const iplService = {
-  getAll: (page = 1, limit = 20, search = "", blok = "") => {
+  getAll: (page = 1, limit = 20, search = "", blok = "", periode = "") => {
     let url = `/ipls?page=${page}&limit=${limit}`;
     if (search) url += `&search=${encodeURIComponent(search)}`;
     if (blok) url += `&blok=${encodeURIComponent(blok)}`;
+    if (periode) url += `&periode=${encodeURIComponent(periode)}`;
     return api.get<APIResponse<IPL[]>>(url);
   },
 

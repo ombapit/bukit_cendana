@@ -30,7 +30,7 @@ func (r *IPLRepository) FindByID(id uuid.UUID) (*models.IPL, error) {
 	return &ipl, nil
 }
 
-func (r *IPLRepository) FindAll(page, limit int, search, blok string) ([]models.IPLResponse, int64, error) {
+func (r *IPLRepository) FindAll(page, limit int, search, blok, periode string) ([]models.IPLResponse, int64, error) {
 	var results []models.IPLResponse
 	var total int64
 
@@ -41,8 +41,9 @@ func (r *IPLRepository) FindAll(page, limit int, search, blok string) ([]models.
 
 	if search != "" {
 		like := "%" + search + "%"
-		countQ = countQ.Where("warga.nama ILIKE ? OR ipls.tanggal_ipl LIKE ?", like, like)
-		dataQ = dataQ.Where("warga.nama ILIKE ? OR ipls.tanggal_ipl LIKE ?", like, like)
+		condition := "(warga.nama ILIKE ? OR warga.blok ILIKE ? OR ipls.tanggal_ipl LIKE ?)"
+		countQ = countQ.Where(condition, like, like, like)
+		dataQ = dataQ.Where(condition, like, like, like)
 	}
 
 	if blok != "" {
@@ -50,6 +51,10 @@ func (r *IPLRepository) FindAll(page, limit int, search, blok string) ([]models.
 		prefix := blok + "/%"
 		countQ = countQ.Where("warga.blok = ? OR warga.blok ILIKE ?", blok, prefix)
 		dataQ = dataQ.Where("warga.blok = ? OR warga.blok ILIKE ?", blok, prefix)
+	}
+	if periode != "" {
+		countQ = countQ.Where("ipls.tanggal_ipl = ?", periode)
+		dataQ = dataQ.Where("ipls.tanggal_ipl = ?", periode)
 	}
 
 	countQ.Count(&total)
