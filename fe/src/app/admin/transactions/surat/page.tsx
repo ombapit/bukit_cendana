@@ -47,6 +47,9 @@ const SPECIAL_FIELDS: Record<JenisSurat, SpecialField[]> = {
   kematian: [
     { key: "nama_almarhum", label: "Nama Almarhum/Almarhumah" },
     { key: "nik_almarhum", label: "NIK Almarhum/Almarhumah" },
+    { key: "tempat_lahir_almarhum", label: "Tempat Lahir Almarhum/Almarhumah" },
+    { key: "tanggal_lahir_almarhum", label: "Tanggal Lahir Almarhum/Almarhumah", type: "date" },
+    { key: "agama_almarhum", label: "Agama Almarhum/Almarhumah" },
     { key: "hubungan_pelapor", label: "Hubungan Pelapor" },
     { key: "tempat_meninggal", label: "Tempat Meninggal" },
     { key: "tanggal_meninggal", label: "Tanggal Meninggal", type: "date" },
@@ -152,10 +155,70 @@ async function downloadPengantarPdf(surat: Surat) {
 }
 
 async function downloadKematianPdf(surat: Surat) {
-  const detail = surat.detail_data || {}; const logo = await imageAsDataUrl("/logo-surat.png"); const rightLogo = await imageAsDataUrl("/logo-kanan.png"); const doc = new jsPDF({ unit: "mm", format: "a4" }); const pageWidth = doc.internal.pageSize.getWidth(); const left = 20; const right = pageWidth - 20;
-  doc.setFont("times", "normal"); doc.setTextColor(20, 20, 20); if (logo) { doc.addImage(logo, "PNG", left, 13, 18, 18); doc.addImage(rightLogo || logo, "PNG", right - 18, 13, 18, 18); } doc.setFont("times", "bold"); doc.setFontSize(12); doc.text("KETUA RT. 006 / RW. IX CLUSTER BUKIT CENDANA", pageWidth / 2, 16, { align: "center" }); doc.setFontSize(11); doc.text("DESA SUKAMAJU - KECAMATAN JONGGOL", pageWidth / 2, 23, { align: "center" }); doc.text("KABUPATEN BOGOR - JAWA BARAT 16830", pageWidth / 2, 30, { align: "center" }); doc.setLineWidth(0.7); doc.line(left, 38, right, 38); doc.setLineWidth(0.2); doc.line(left, 40, right, 40); doc.setFontSize(14); drawPdfTitle(doc, "SURAT KETERANGAN KEMATIAN", pageWidth / 2, 52); doc.setFont("times", "normal"); doc.setFontSize(10); doc.text(`No. ${surat.nomor_surat || "-"}`, pageWidth / 2, 59, { align: "center" });
-  let y = 70; doc.setFontSize(12); doc.text("Yang bertanda tangan di bawah ini menerangkan bahwa:", left, y); y += 8; const rows: Array<[string, string]> = [["Nama Almarhum/Almarhumah", String(detail.nama_almarhum ?? "-")], ["NIK", String(detail.nik_almarhum ?? "-")], ["Hubungan Pelapor", String(detail.hubungan_pelapor ?? "-")], ["Tempat Meninggal", String(detail.tempat_meninggal ?? "-")], ["Tanggal Meninggal", formatDate(detail.tanggal_meninggal)], ["Penyebab Meninggal", String(detail.penyebab_meninggal ?? "-")]]; rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, left, y); doc.setFont("times", "normal"); doc.text(":", left + 55, y); const lines = doc.splitTextToSize(content, right - left - 61); doc.text(lines, left + 60, y); y += Math.max(6.5, lines.length * 5 + 1); });
-  y += 4; const closing = doc.splitTextToSize("Demikian surat keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.", right - left); doc.text(closing, left, y); y += closing.length * 5 + 8; const signY = y; doc.text("Ketua RW. IX", left + 30, signY + 3, { align: "center" }); doc.text("Ketua RT. 006", right - 30, signY + 3, { align: "center" }); doc.text("Sukamaju, ____________________", right, signY - 4, { align: "right" }); doc.setFont("times", "bold"); doc.text("( Nur Hadi S S.pd. )", left + 30, signY + 23, { align: "center" }); doc.text("( Harsono Tri Atmodjo )", right - 30, signY + 23, { align: "center" }); doc.save(`surat-kematian-${surat.nama_pemohon.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}.pdf`);
+  const detail = surat.detail_data || {};
+  const value = (key: string) => hasValue(detail[key]) ? String(detail[key]) : "-";
+  const [logo, rightLogo] = await Promise.all([imageAsDataUrl("/logo-surat.png"), imageAsDataUrl("/logo-kanan.png")]);
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const left = 20; const right = pageWidth - 20;
+  doc.setFont("times", "normal"); doc.setTextColor(20, 20, 20);
+  if (logo) doc.addImage(logo, "PNG", left, 13, 18, 18);
+  if (rightLogo) doc.addImage(rightLogo, "PNG", right - 18, 13, 18, 18);
+  doc.setFont("times", "bold"); doc.setFontSize(12);
+  doc.text("KETUA RT. 006 / RW. IX CLUSTER BUKIT CENDANA", pageWidth / 2, 16, { align: "center" });
+  doc.setFontSize(11);
+  doc.text("DESA SUKAMAJU - KECAMATAN JONGGOL", pageWidth / 2, 23, { align: "center" });
+  doc.text("KABUPATEN BOGOR - JAWA BARAT 16830", pageWidth / 2, 30, { align: "center" });
+  doc.setLineWidth(0.7); doc.line(left, 38, right, 38);
+  doc.setLineWidth(0.2); doc.line(left, 40, right, 40);
+  doc.setFontSize(14); drawPdfTitle(doc, "SURAT KETERANGAN KEMATIAN", pageWidth / 2, 52);
+  doc.setFont("times", "normal"); doc.setFontSize(10);
+  doc.text(`No. ${surat.nomor_surat || "-"}`, pageWidth / 2, 59, { align: "center" });
+
+  let y = 70;
+  doc.setFontSize(12);
+  doc.text("Yang bertanda tangan di bawah ini menerangkan bahwa:", left, y);
+  const section = (title: string, rows: Array<[string, string]>) => {
+    y += 8;
+    doc.setFont("times", "bold"); doc.text(title, left, y);
+    y += 7;
+    rows.forEach(([label, content]) => {
+      doc.setFont("times", "normal");
+      doc.text(label, left, y);
+      doc.text(":", left + 53, y);
+      const lines = doc.splitTextToSize(content || "-", right - left - 59) as string[];
+      doc.text(lines, left + 58, y);
+      y += Math.max(6.5, lines.length * 5 + 1);
+    });
+  };
+  section("Data Pemohon / Pelapor", [
+    ["Nama", surat.nama_pemohon],
+    ["NIK", surat.nik || "-"],
+    ["Alamat", surat.alamat || "-"],
+    ["Hubungan dengan almarhum", value("hubungan_pelapor")],
+  ]);
+  section("Data Almarhum / Almarhumah", [
+    ["Nama", value("nama_almarhum")],
+    ["NIK", value("nik_almarhum")],
+    ["Tempat / Tanggal Lahir", `${value("tempat_lahir_almarhum")}, ${formatDate(detail.tanggal_lahir_almarhum)}`],
+    ["Agama", value("agama_almarhum")],
+    ["Tempat Meninggal", value("tempat_meninggal")],
+    ["Tanggal Meninggal", formatDate(detail.tanggal_meninggal)],
+    ["Penyebab Meninggal", value("penyebab_meninggal")],
+  ]);
+  y += 4;
+  doc.setFont("times", "normal");
+  const closing = doc.splitTextToSize("Demikian surat keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.", right - left) as string[];
+  doc.text(closing, left, y);
+  y += closing.length * 5 + 8;
+  const signY = y;
+  doc.text("Sukamaju, ____________________", right, signY - 4, { align: "right" });
+  doc.text("Ketua RW. IX", left + 30, signY + 3, { align: "center" });
+  doc.text("Ketua RT. 006", right - 30, signY + 3, { align: "center" });
+  doc.setFont("times", "bold");
+  doc.text("( Nur Hadi S S.pd. )", left + 30, signY + 23, { align: "center" });
+  doc.text("( Harsono Tri Atmodjo )", right - 30, signY + 23, { align: "center" });
+  doc.save(`surat-kematian-${surat.nama_pemohon.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}.pdf`);
 }
 
 async function downloadPindahPdf(surat: Surat) {
