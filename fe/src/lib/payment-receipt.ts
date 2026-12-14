@@ -6,6 +6,8 @@ export type PaymentReceipt = {
   payer: string;
   block?: string;
   period: string;
+  periodEnd?: string;
+  periodCount?: number;
   amount: number;
   method: "cash" | "transfer" | "qris" | "lainnya";
   paidAt: string;
@@ -20,6 +22,18 @@ function formatPeriod(period: string): string {
   if (!/^\d{6}$/.test(period)) return period || "-";
   const month = Number(period.slice(4, 6));
   return month >= 1 && month <= 12 ? `${months[month - 1]} ${period.slice(0, 4)}` : period;
+}
+
+function formatPeriodRange(start: string, end?: string): string {
+  if (!end || end === start) return formatPeriod(start);
+  if (/^\d{6}$/.test(start) && /^\d{6}$/.test(end) && start.slice(0, 4) === end.slice(0, 4)) {
+    const startMonth = Number(start.slice(4, 6));
+    const endMonth = Number(end.slice(4, 6));
+    if (startMonth >= 1 && startMonth <= 12 && endMonth >= 1 && endMonth <= 12) {
+      return `${months[startMonth - 1]} - ${months[endMonth - 1]} ${start.slice(0, 4)}`;
+    }
+  }
+  return `${formatPeriod(start)} - ${formatPeriod(end)}`;
 }
 
 function formatDate(value: string): string {
@@ -45,7 +59,7 @@ async function loadLogo(path: string): Promise<string | null> {
   }
 }
 
-export async function printPaymentReceipt(receipt: PaymentReceipt): Promise<void> {
+export async function printPaymentReceipt(receiptInput: PaymentReceipt | Promise<PaymentReceipt>): Promise<void> {
   // Dibuka langsung dari klik agar browser tidak memblokir tab setelah proses async.
   const preview = window.open("", "_blank");
   if (preview) {
@@ -55,6 +69,7 @@ export async function printPaymentReceipt(receipt: PaymentReceipt): Promise<void
   }
 
   try {
+    const receipt = await receiptInput;
     const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a5" });
     const width = doc.internal.pageSize.getWidth();
     const [leftLogo, rightLogo] = await Promise.all([
@@ -80,7 +95,9 @@ export async function printPaymentReceipt(receipt: PaymentReceipt): Promise<void
     doc.text(`KUITANSI PEMBAYARAN ${receipt.type.toUpperCase()}`, width / 2, 41, { align: "center" });
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.text(`ID Transaksi: ${receipt.id}`, width / 2, 47, { align: "center" });
+    doc.text(receipt.periodCount && receipt.periodCount > 1
+      ? `ID Referensi: ${receipt.id} (${receipt.periodCount} bulan)`
+      : `ID Transaksi: ${receipt.id}`, width / 2, 47, { align: "center" });
 
     let y = 58;
     const field = (label: string, value: string) => {
@@ -94,7 +111,7 @@ export async function printPaymentReceipt(receipt: PaymentReceipt): Promise<void
     };
     field("Diterima dari", receipt.payer);
     if (receipt.type === "IPL") field("Blok", receipt.block || "-");
-    field("Periode", formatPeriod(receipt.period));
+    field("Periode", formatPeriodRange(receipt.period, receipt.periodEnd));
     field("Tanggal pembayaran", formatDate(receipt.paidAt));
     field("Metode pembayaran", ({ cash: "Cash", transfer: "Transfer", qris: "QRIS", lainnya: "Lainnya" })[receipt.method] || "-");
 

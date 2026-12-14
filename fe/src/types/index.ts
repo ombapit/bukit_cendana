@@ -369,6 +369,13 @@ export interface IPL {
   created_at: string;
 }
 
+export interface IPLReceiptGroup {
+  tanggal_ipl_start: string;
+  tanggal_ipl_end: string;
+  total_nominal: number;
+  jumlah_bulan: number;
+}
+
 export interface PenerimaQurban {
   id: string;
   nama: string;

@@ -33,6 +33,7 @@ import type {
   IPLPaymentInitiation,
   AnggotaKeluarga,
   IPL,
+  IPLReceiptGroup,
   PengambilanQurban,
   PenerimaQurban,
   ActivityLog,
@@ -303,6 +304,9 @@ export const iplService = {
     if (periode) url += `&periode=${encodeURIComponent(periode)}`;
     return api.get<APIResponse<IPL[]>>(url);
   },
+
+  getReceiptGroup: (id: string) =>
+    api.get<APIResponse<IPLReceiptGroup>>(`/ipls/${id}/receipt`),
 
   create: (data: FormData) =>
     api.post<APIResponse<IPL>>("/ipls", data, {

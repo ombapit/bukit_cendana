@@ -30,6 +30,14 @@ func (r *IPLRepository) FindByID(id uuid.UUID) (*models.IPL, error) {
 	return &ipl, nil
 }
 
+func (r *IPLRepository) FindSameDayPayments(ipl *models.IPL) ([]models.IPL, error) {
+	var payments []models.IPL
+	err := r.db.Where("warga_id = ? AND metode_pembayaran = ? AND DATE(created_at) = DATE(?)",
+		ipl.WargaID, ipl.MetodePembayaran, ipl.CreatedAt).
+		Order("tanggal_ipl ASC, id ASC").Find(&payments).Error
+	return payments, err
+}
+
 func (r *IPLRepository) FindAll(page, limit int, search, blok, periode string) ([]models.IPLResponse, int64, error) {
 	var results []models.IPLResponse
 	var total int64

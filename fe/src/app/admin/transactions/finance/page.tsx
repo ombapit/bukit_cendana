@@ -94,13 +94,6 @@ function monthToRange(month: string): { dateFrom: string; dateTo: string; label:
   };
 }
 
-function splitLines(text = ""): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
-
 function isRoutineExpense(r: Finance): boolean {
   const text = `${r.nama_transaksi} ${r.deskripsi} ${r.kategori}`.toLowerCase();
   return [
@@ -231,13 +224,6 @@ export default function FinancePage() {
       type ExpenseRow = { date: string; timestamp: string; label: string; amount: number; section: ExpenseSection };
       type IncomeRow = { date: string; label: string; amount: number; category: string };
       const expenseRows: ExpenseRow[] = [];
-      const parseAmount = (line: string): number | null => {
-        const match = line.match(/(?:^|[\s:=])(?:Rp\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)\s*$/i);
-        if (!match) return null;
-        const raw = match[1].replace(/[.,]/g, "");
-        const amount = Number(raw);
-        return Number.isFinite(amount) && amount > 0 ? amount : null;
-      };
       const normalizeExpense = (text: string, kategori = ""): { label: string; section: ExpenseSection } => {
         const category = kategori.trim().toLowerCase();
         if (category === "kasbon") return { label: "Kasbon", section: "kasbon" };
@@ -269,11 +255,6 @@ export default function FinancePage() {
         if (lower.includes("germor")) return { label: "Germor", section: "nonroutine" };
         return { label: text.split(":")[0].trim() || "Lain-lain", section: isRoutineExpense({ ...({} as Finance), nama_transaksi: text, deskripsi: "", kategori: "" }) ? "routine" : "nonroutine" };
       };
-      const cleanExpenseLine = (line: string): string => line
-        .replace(/\s*(?:rp\s*)?\d{1,3}(?:[.,]\d{3})+\s*$/i, "")
-        .replace(/\s*(?:rp\s*)?\d+\s*$/i, "")
-        .replace(/[\s:=-]+$/, "")
-        .trim() || line.trim();
       const cleanExpenseName = (name: string): string => name.replace(/dana hak nasrani/gi, "Dana Nasrani").trim();
       const normalizeIncome = (r: Finance): string => ({
         ipl: "Penerimaan IPL",
@@ -291,21 +272,14 @@ export default function FinancePage() {
         .filter((r) => r.amount > 0)
         .sort((a, b) => a.category.localeCompare(b.category));
       pengeluaran.forEach((r) => {
-        const lines = splitLines(r.deskripsi);
         const info = normalizeExpense(r.nama_transaksi, r.kategori);
-        const parsedLines = lines.map((line) => ({ line, amount: parseAmount(line) })).filter((item): item is { line: string; amount: number } => item.amount !== null);
-        const parsedTotal = parsedLines.reduce((sum, item) => sum + item.amount, 0);
-        if (info.section === "routine") {
-          expenseRows.push({ date: "", timestamp: r.timestamp, label: cleanExpenseName(r.nama_transaksi) || "Pengeluaran Rutin", amount: r.debit || 0, section: "routine" });
-        } else if (parsedLines.length && parsedTotal === r.debit) {
-          parsedLines.forEach(({ line, amount }) => {
-            expenseRows.push({ date: formatTanggal(r.timestamp), timestamp: r.timestamp, label: cleanExpenseLine(line), amount, section: info.section });
-          });
-        } else {
-          const detail = r.deskripsi?.trim();
-          const label = detail ? `${cleanExpenseName(r.nama_transaksi)} - ${detail}` : cleanExpenseName(r.nama_transaksi);
-          expenseRows.push({ date: formatTanggal(r.timestamp), timestamp: r.timestamp, label, amount: r.debit || 0, section: info.section });
-        }
+        expenseRows.push({
+          date: info.section === "routine" || info.section === "kasbon" ? "" : formatTanggal(r.timestamp),
+          timestamp: r.timestamp,
+          label: cleanExpenseName(r.nama_transaksi) || info.label,
+          amount: r.debit || 0,
+          section: info.section,
+        });
       });
       const routineMap = new Map<string, ExpenseRow>();
       expenseRows.filter((r) => r.section === "routine").forEach((row) => {
@@ -316,7 +290,13 @@ export default function FinancePage() {
       const byDate = (a: ExpenseRow, b: ExpenseRow) => a.timestamp.localeCompare(b.timestamp);
       const nonRoutineRows = expenseRows.filter((r) => r.section === "nonroutine").sort(byDate);
       const lapakRows = expenseRows.filter((r) => r.section === "lapak").sort(byDate);
-      const kasbonRows = expenseRows.filter((r) => r.section === "kasbon").sort(byDate);
+      const kasbonMap = new Map<string, ExpenseRow>();
+      expenseRows.filter((r) => r.section === "kasbon").forEach((row) => {
+        const key = row.label.replace(/\s+/g, " ").trim().toLocaleLowerCase("id-ID");
+        const existing = kasbonMap.get(key);
+        kasbonMap.set(key, existing ? { ...existing, amount: existing.amount + row.amount } : { ...row, date: "" });
+      });
+      const kasbonRows = Array.from(kasbonMap.values()).sort((a, b) => a.label.localeCompare(b.label, "id-ID"));
       const totalRutin = routineRows.reduce((sum, r) => sum + r.amount, 0);
       const totalTidakRutin = nonRoutineRows.reduce((sum, r) => sum + r.amount, 0);
       const totalPengeluaranLapak = lapakRows.reduce((sum, r) => sum + r.amount, 0);

@@ -83,6 +83,36 @@ func (h *IPLHandler) FindAll(c *gin.Context) {
 	utils.PaginatedResponse(c, "IPL retrieved", ipls, page, limit, total)
 }
 
+// FindReceiptGroup godoc
+// @Summary     Ringkasan kuitansi IPL untuk pembayaran beberapa bulan pada tanggal yang sama
+// @Tags        IPL
+// @Produce     json
+// @Security    BearerAuth
+// @Param       id path string true "IPL ID"
+// @Success     200 {object} utils.APIResponse{data=models.IPLReceiptGroup}
+// @Router      /ipls/{id}/receipt [get]
+func (h *IPLHandler) FindReceiptGroup(c *gin.Context) {
+	id, err := uuid.Parse(c.Param("id"))
+	if err != nil {
+		utils.ErrorResponse(c, http.StatusBadRequest, "Invalid IPL ID")
+		return
+	}
+	group, err := h.iplService.FindReceiptGroup(id)
+	if err != nil {
+		if err.Error() == "IPL not found" {
+			utils.NotFoundResponse(c, err.Error())
+		} else {
+			utils.ErrorResponse(c, http.StatusInternalServerError, err.Error())
+		}
+		return
+	}
+	if group == nil {
+		utils.NotFoundResponse(c, "IPL not found")
+		return
+	}
+	utils.SuccessResponse(c, "IPL receipt retrieved", group)
+}
+
 // Create godoc
 // @Summary     Buat pembayaran IPL baru
 // @Tags        IPL

@@ -159,6 +159,7 @@ func Setup(
 
 		// === IPL ===
 		protected.GET("/ipls", middleware.RBACMiddleware(authService, "ipl.view"), iplHandler.FindAll)
+		protected.GET("/ipls/:id/receipt", middleware.RBACMiddleware(authService, "ipl.view"), iplHandler.FindReceiptGroup)
 		protected.POST("/ipls", middleware.RBACMiddleware(authService, "ipl.create"), iplHandler.Create)
 		protected.PUT("/ipls/:id", middleware.RBACMiddleware(authService, "ipl.update"), iplHandler.Update)
 		protected.DELETE("/ipls/:id", middleware.RBACMiddleware(authService, "ipl.delete"), iplHandler.Delete)

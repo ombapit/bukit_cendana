@@ -227,16 +227,24 @@ export default function IPLListPage() {
   };
 
   const printReceipt = (ipl: IPL) => {
-    printPaymentReceipt({
-      id: ipl.id,
-      type: "IPL",
-      payer: ipl.warga_nama,
-      block: ipl.warga_blok,
-      period: ipl.tanggal_ipl,
-      amount: ipl.nominal,
-      method: ipl.metode_pembayaran,
-      paidAt: ipl.created_at,
-    }).catch(() => showError("Gagal membuat kuitansi IPL."));
+    // PDF membuka tab saat klik; data kelompok dimuat sesudahnya agar tidak terblokir popup blocker.
+    const receipt = iplService.getReceiptGroup(ipl.id).then(({ data }) => {
+      if (!data.success || !data.data) throw new Error("Ringkasan kuitansi tidak tersedia");
+      const group = data.data;
+      return {
+        id: ipl.id,
+        type: "IPL" as const,
+        payer: ipl.warga_nama,
+        block: ipl.warga_blok,
+        period: group.tanggal_ipl_start,
+        periodEnd: group.tanggal_ipl_end,
+        periodCount: group.jumlah_bulan,
+        amount: group.total_nominal,
+        method: ipl.metode_pembayaran,
+        paidAt: ipl.created_at,
+      };
+    });
+    printPaymentReceipt(receipt).catch(() => showError("Gagal membuat kuitansi IPL."));
   };
 
   // Close warga dropdown on outside click

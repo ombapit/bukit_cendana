@@ -143,6 +143,65 @@ func (s *IPLService) FindByID(id uuid.UUID) (*models.IPLResponse, error) {
 	return &resp, nil
 }
 
+func (s *IPLService) FindReceiptGroup(id uuid.UUID) (*models.IPLReceiptGroup, error) {
+	ipl, err := s.iplRepo.FindByID(id)
+	if err != nil {
+		return nil, errors.New("IPL not found")
+	}
+	payments, err := s.iplRepo.FindSameDayPayments(ipl)
+	if err != nil {
+		return nil, err
+	}
+	return groupIPLReceipt(payments, id), nil
+}
+
+func nextIPLPeriod(period string) string {
+	if len(period) != 6 {
+		return ""
+	}
+	year, yearErr := strconv.Atoi(period[:4])
+	month, monthErr := strconv.Atoi(period[4:])
+	if yearErr != nil || monthErr != nil || month < 1 || month > 12 {
+		return ""
+	}
+	month++
+	if month > 12 {
+		year++
+		month = 1
+	}
+	return fmt.Sprintf("%04d%02d", year, month)
+}
+
+// Hanya gabungkan rentang bulan berurutan yang memuat baris yang diklik.
+func groupIPLReceipt(payments []models.IPL, id uuid.UUID) *models.IPLReceiptGroup {
+	index := -1
+	for i := range payments {
+		if payments[i].ID == id {
+			index = i
+			break
+		}
+	}
+	if index < 0 {
+		return nil
+	}
+	start, end := index, index
+	for start > 0 && nextIPLPeriod(payments[start-1].TanggalIPL) == payments[start].TanggalIPL {
+		start--
+	}
+	for end+1 < len(payments) && nextIPLPeriod(payments[end].TanggalIPL) == payments[end+1].TanggalIPL {
+		end++
+	}
+	group := &models.IPLReceiptGroup{
+		TanggalIPLStart: payments[start].TanggalIPL,
+		TanggalIPLEnd:   payments[end].TanggalIPL,
+		JumlahBulan:     end - start + 1,
+	}
+	for _, payment := range payments[start : end+1] {
+		group.TotalNominal += payment.Nominal
+	}
+	return group
+}
+
 func (s *IPLService) FindAll(page, limit int, search, blok, periode string) ([]models.IPLResponse, int64, error) {
 	return s.iplRepo.FindAll(page, limit, search, blok, periode)
 }

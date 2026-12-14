@@ -41,6 +41,13 @@ type IPLResponse struct {
 	CreatedAt        time.Time `gorm:"column:created_at"  json:"created_at"`
 }
 
+type IPLReceiptGroup struct {
+	TanggalIPLStart string  `json:"tanggal_ipl_start"`
+	TanggalIPLEnd   string  `json:"tanggal_ipl_end"`
+	TotalNominal    float64 `json:"total_nominal"`
+	JumlahBulan     int     `json:"jumlah_bulan"`
+}
+
 func (t *IPL) ToResponse() IPLResponse {
 	nama := ""
 	blok := ""
