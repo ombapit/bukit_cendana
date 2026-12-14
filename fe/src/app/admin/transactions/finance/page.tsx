@@ -306,13 +306,14 @@ export default function FinancePage() {
         if (incomeCategory(r) === "lapak") saldo.lapak += r.kredit || 0;
         else saldo.ipl += r.kredit || 0;
         if (r.debit > 0) {
-          if (normalizeExpense(r.nama_transaksi, r.kategori).section === "lapak") saldo.lapak -= r.debit;
+          const section = normalizeExpense(r.nama_transaksi, r.kategori).section;
+          if (section === "lapak" || section === "kasbon") saldo.lapak -= r.debit;
           else saldo.ipl -= r.debit;
         }
         return saldo;
       }, { ipl: 0, lapak: 0 });
-      const saldoIPL = totalPemasukanDanaIPL - totalRutin - totalTidakRutin - totalKasbon;
-      const saldoLapak = totalPemasukanLapak - totalPengeluaranLapak;
+      const saldoIPL = totalPemasukanDanaIPL - totalRutin - totalTidakRutin;
+      const saldoLapak = totalPemasukanLapak - totalPengeluaranLapak - totalKasbon;
       const surplus = totalPemasukan - totalPengeluaran;
       const saldoAkhir = saldoAwal + surplus;
       const saldoAkhirIPL = saldoAwalPerSumber.ipl + saldoIPL;
@@ -381,8 +382,8 @@ export default function FinancePage() {
           ...kasbonRows.map((r, i) => [String(i + 1), r.date, r.label, money(r.amount)]),
           ["", "", "Jumlah (VI)", money(totalKasbon)],
           ["", "", "", ""],
-          ["", "", "Perubahan Saldo IPL Bulan Ini (Penerimaan IPL/Kasbon/Lainnya - Pengeluaran Rutin - Pengeluaran Tidak Rutin - Pengeluaran Kasbon)", money(saldoIPL)],
-          ["", "", "Perubahan Saldo Lapak Bulan Ini (Penerimaan Lapak - Pengeluaran Lapak)", money(saldoLapak)],
+          ["", "", "Perubahan Saldo IPL Bulan Ini (Penerimaan IPL/Kasbon/Lainnya - Pengeluaran Rutin - Pengeluaran Tidak Rutin)", money(saldoIPL)],
+          ["", "", "Perubahan Saldo Lapak Bulan Ini (Penerimaan Lapak - Pengeluaran Lapak - Pengeluaran Kasbon)", money(saldoLapak)],
           ["", "", "", ""],
           ["(VII)", "", "(Defisit) / Surplus (II-III-IV-V-VI)", money(surplus)],
           ["", "", "", ""],
