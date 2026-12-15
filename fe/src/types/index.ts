@@ -6,7 +6,7 @@ export interface APIResponse<T = unknown> {
 }
 
 export interface Surat {
-  id: string; jenis_surat: "pengantar" | "domisili" | "kematian" | "pindah"; nomor_surat?: string;
+  id: string; jenis_surat: "pengantar" | "keterangan" | "domisili" | "kematian" | "pindah"; nomor_surat?: string;
   nama_pemohon: string; nik?: string; alamat?: string; keperluan?: string; tujuan?: string;
   keterangan?: string; detail_data?: Record<string, unknown>; lampiran?: string; lampiran_list?: string[]; status: "menunggu" | "disetujui" | "ditolak"; catatan_admin?: string;
   approved_at?: string; created_at: string;

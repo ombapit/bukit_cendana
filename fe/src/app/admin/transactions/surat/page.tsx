@@ -15,6 +15,7 @@ type SpecialField = { key: string; label: string; type?: "text" | "date" | "numb
 
 const JENIS_LABEL: Record<JenisSurat, string> = {
   pengantar: "Pengantar",
+  keterangan: "Keterangan",
   domisili: "Domisili",
   kematian: "Kematian",
   pindah: "Pindah",
@@ -28,6 +29,15 @@ const SPECIAL_FIELDS: Record<JenisSurat, SpecialField[]> = {
     { key: "agama", label: "Agama" },
     { key: "kewarganegaraan", label: "Kewarganegaraan" },
     { key: "pekerjaan", label: "Pekerjaan" },
+  ],
+  keterangan: [
+    { key: "tempat_lahir", label: "Tempat Lahir" },
+    { key: "tanggal_lahir", label: "Tanggal Lahir", type: "date" },
+    { key: "jenis_kelamin", label: "Jenis Kelamin", options: ["Laki-laki", "Perempuan"] },
+    { key: "agama", label: "Agama" },
+    { key: "kewarganegaraan", label: "Kewarganegaraan" },
+    { key: "pekerjaan", label: "Pekerjaan" },
+    { key: "hal_yang_diterangkan", label: "Hal yang Diterangkan", multiline: true },
   ],
   domisili: [
     { key: "jenis_kelamin", label: "Jenis Kelamin", options: ["Laki-laki", "Perempuan"] },
@@ -165,6 +175,75 @@ async function downloadPengantarPdf(surat: Surat) {
   doc.save(`surat-pengantar-${surat.nama_pemohon.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}.pdf`);
 }
 
+async function downloadKeteranganPdf(surat: Surat) {
+  const detail = surat.detail_data || {};
+  const value = (key: string) => hasValue(detail[key]) ? String(detail[key]).trim() : "-";
+  const [logo, rightLogo] = await Promise.all([imageAsDataUrl("/logo-surat.png"), imageAsDataUrl("/logo-kanan.png")]);
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const width = doc.internal.pageSize.getWidth();
+  const left = 20; const right = width - 20;
+  doc.setTextColor(20, 20, 20);
+  const drawHeader = () => {
+    if (logo) doc.addImage(logo, "PNG", left, 13, 18, 18);
+    if (rightLogo) doc.addImage(rightLogo, "PNG", right - 18, 13, 18, 18);
+    doc.setFont("times", "bold"); doc.setFontSize(12);
+    doc.text("KETUA RT. 006 / RW. IX CLUSTER BUKIT CENDANA", width / 2, 16, { align: "center" });
+    doc.setFontSize(11);
+    doc.text("DESA SUKAMAJU - KECAMATAN JONGGOL", width / 2, 23, { align: "center" });
+    doc.text("KABUPATEN BOGOR - JAWA BARAT 16830", width / 2, 30, { align: "center" });
+    doc.setLineWidth(0.7); doc.line(left, 38, right, 38);
+    doc.setLineWidth(0.2); doc.line(left, 40, right, 40);
+    doc.setFontSize(14); drawPdfTitle(doc, "SURAT KETERANGAN", width / 2, 51);
+    doc.setFont("times", "normal"); doc.setFontSize(10);
+    doc.text(`No. ${surat.nomor_surat || "-"}`, width / 2, 58, { align: "center" });
+    doc.setFontSize(12);
+  };
+  drawHeader();
+  let y = 69;
+  const ensureSpace = (height: number) => {
+    if (y + height <= 265) return;
+    doc.addPage(); drawHeader(); y = 69;
+  };
+  const intro = doc.splitTextToSize("Yang bertanda tangan di bawah ini, Ketua RT. 006 / RW. IX Cluster Bukit Cendana, menerangkan bahwa:", right - left) as string[];
+  doc.text(intro, left, y);
+  y += intro.length * 5.5 + 6;
+  const rows: Array<[string, string]> = [
+    ["Nama", surat.nama_pemohon],
+    ["Tempat/Tgl. Lahir", `${value("tempat_lahir")}, ${formatDate(detail.tanggal_lahir)}`],
+    ["Jenis Kelamin", value("jenis_kelamin")],
+    ["No. KTP/NIK", surat.nik || "-"],
+    ["Agama", value("agama")],
+    ["Kewarganegaraan", value("kewarganegaraan")],
+    ["Pekerjaan", value("pekerjaan")],
+    ["Alamat", surat.alamat || "-"],
+  ];
+  rows.forEach(([label, content]) => {
+    const lines = doc.splitTextToSize(content, right - left - 41) as string[];
+    const height = Math.max(6.5, lines.length * 5.3 + 1);
+    ensureSpace(height);
+    doc.setFont("times", "bold"); doc.text(label, left, y);
+    doc.setFont("times", "normal"); doc.text(":", left + 35, y);
+    doc.text(lines, left + 40, y); y += height;
+  });
+  y += 5;
+  const paragraph = (content: string, gap = 4) => {
+    const lines = doc.splitTextToSize(content, right - left) as string[];
+    lines.forEach(line => { ensureSpace(6); doc.text(line, left, y); y += 5.5; });
+    y += gap;
+  };
+  paragraph("Adapun hal yang diterangkan adalah sebagai berikut:", 2);
+  paragraph(value("hal_yang_diterangkan"), 5);
+  paragraph(`Surat keterangan ini dipergunakan untuk ${surat.keperluan || "-"}.`, 5);
+  paragraph("Demikian surat keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya.", 7);
+  ensureSpace(47);
+  const signY = y;
+  doc.text("Sukamaju, ____________________", right, signY, { align: "right" });
+  doc.text("Ketua RT. 006", right - 30, signY + 13, { align: "center" });
+  doc.setFont("times", "bold");
+  doc.text("( Harsono Tri Atmodjo )", right - 30, signY + 36, { align: "center" });
+  doc.save(`surat-keterangan-${surat.nama_pemohon.toLowerCase().replace(/[^a-z0-9]+/gi, "-")}.pdf`);
+}
+
 async function downloadKematianPdf(surat: Surat) {
   const detail = surat.detail_data || {};
   const value = (key: string) => hasValue(detail[key]) ? String(detail[key]) : "-";
@@ -264,7 +343,7 @@ function AttachmentGallery({ files }: { files: string[] }) {
 function DetailView({ surat, attachments, onEdit }: { surat: Surat; attachments: string[]; onEdit: () => void }) {
   const generalFields: Array<[keyof Surat, string]> = [
     ["nama_pemohon", "Nama Pemohon"], ["nik", "NIK"], ["alamat", "Alamat Pemohon"],
-    ["keperluan", "Keperluan"], ...(surat.jenis_surat === "pengantar" ? [] : [["tujuan", "Tujuan/Instansi"] as [keyof Surat, string]]), ["keterangan", "Keterangan Tambahan"],
+    ["keperluan", "Keperluan"], ...(["pengantar", "keterangan"].includes(surat.jenis_surat) ? [] : [["tujuan", "Tujuan/Instansi"] as [keyof Surat, string]]), ["keterangan", "Keterangan Tambahan"],
   ];
   const detailFields = Object.entries(surat.detail_data || {}).filter(([key, value]) => hasValue(value) && !["nama_ketua_rt", "nama_ketua_rw", "nama_kepala_desa", "nomor_pengesahan_desa", "nomor_surat"].includes(key));
   const specialLabel = new Map(SPECIAL_FIELDS[surat.jenis_surat].map(field => [field.key, field.label]));
@@ -297,7 +376,7 @@ function DetailView({ surat, attachments, onEdit }: { surat: Surat; attachments:
 }
 
 function EditForm({ surat, form, details, attachments, onFormChange, onDetailChange, onFiles, onSave, onCancel }: { surat: Surat; form: Partial<Surat>; details: DetailData; attachments: string[]; onFormChange: (key: keyof Surat, value: string) => void; onDetailChange: (key: string, value: string) => void; onFiles: (files: File[]) => void; onSave: () => void; onCancel: () => void }) {
-  return <div className="space-y-5"><section className="grid gap-4 sm:grid-cols-2"><FormField label="Nama Pemohon" value={String(form.nama_pemohon || "")} onChange={value => onFormChange("nama_pemohon", value)} /><FormField label="NIK" value={String(form.nik || "")} onChange={value => onFormChange("nik", value)} /><div className="sm:col-span-2"><FormField label="Alamat Pemohon" multiline value={String(form.alamat || "")} onChange={value => onFormChange("alamat", value)} /></div>{surat.jenis_surat === "pengantar" && <FormField label="Keperluan" value={String(form.keperluan || "")} onChange={value => onFormChange("keperluan", value)} />}{SPECIAL_FIELDS[surat.jenis_surat].map(field => <div key={field.key} className={field.multiline ? "sm:col-span-2" : ""}><FormField label={field.label} type={field.type} multiline={field.multiline} options={field.options} value={String(details[field.key] || "")} onChange={value => onDetailChange(field.key, value)} /></div>)}<div className="sm:col-span-2"><FormField label="Keterangan Tambahan" multiline value={String(form.keterangan || "")} onChange={value => onFormChange("keterangan", value)} /></div></section><section className="rounded-xl border border-gray-200 p-4 dark:border-white/10"><h3 className="mb-3 font-semibold">Lampiran Saat Ini</h3><AttachmentGallery files={attachments} /><label className="mt-4 block text-sm font-medium">Ganti lampiran<input type="file" multiple accept="image/*,.pdf" onChange={event => onFiles(Array.from(event.target.files || []))} className="mt-2 block w-full text-sm" /></label><p className="mt-1 text-xs text-gray-500">Jika dipilih, lampiran lama akan diganti dengan file baru.</p></section><div className="flex gap-2"><Button onClick={onSave}>Simpan</Button><Button variant="outline" onClick={onCancel}>Batal</Button></div></div>;
+  return <div className="space-y-5"><section className="grid gap-4 sm:grid-cols-2"><FormField label="Nama Pemohon" value={String(form.nama_pemohon || "")} onChange={value => onFormChange("nama_pemohon", value)} /><FormField label="NIK" value={String(form.nik || "")} onChange={value => onFormChange("nik", value)} /><div className="sm:col-span-2"><FormField label="Alamat Pemohon" multiline value={String(form.alamat || "")} onChange={value => onFormChange("alamat", value)} /></div>{["pengantar", "keterangan"].includes(surat.jenis_surat) && <FormField label="Keperluan" value={String(form.keperluan || "")} onChange={value => onFormChange("keperluan", value)} />}{SPECIAL_FIELDS[surat.jenis_surat].map(field => <div key={field.key} className={field.multiline ? "sm:col-span-2" : ""}><FormField label={field.label} type={field.type} multiline={field.multiline} options={field.options} value={String(details[field.key] || "")} onChange={value => onDetailChange(field.key, value)} /></div>)}<div className="sm:col-span-2"><FormField label="Keterangan Tambahan" multiline value={String(form.keterangan || "")} onChange={value => onFormChange("keterangan", value)} /></div></section><section className="rounded-xl border border-gray-200 p-4 dark:border-white/10"><h3 className="mb-3 font-semibold">Lampiran Saat Ini</h3><AttachmentGallery files={attachments} /><label className="mt-4 block text-sm font-medium">Ganti lampiran<input type="file" multiple accept="image/*,.pdf" onChange={event => onFiles(Array.from(event.target.files || []))} className="mt-2 block w-full text-sm" /></label><p className="mt-1 text-xs text-gray-500">Jika dipilih, lampiran lama akan diganti dengan file baru.</p></section><div className="flex gap-2"><Button onClick={onSave}>Simpan</Button><Button variant="outline" onClick={onCancel}>Batal</Button></div></div>;
 }
 
 export default function SuratAdminPage() {
@@ -335,7 +414,7 @@ export default function SuratAdminPage() {
               {rows.map(surat => <article key={surat.id} className="rounded-xl border border-gray-200 p-4 dark:border-white/10">
                 <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{JENIS_LABEL[surat.jenis_surat]}</p><h3 className="mt-1 font-semibold dark:text-white">{surat.nama_pemohon}</h3></div><span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs capitalize dark:bg-white/10">{surat.status}</span></div>
                 <dl className="mt-3 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-xs text-gray-500">Dibuat</dt><dd className="mt-0.5 dark:text-gray-200">{formatDate(surat.created_at)}</dd></div><div><dt className="text-xs text-gray-500">Disetujui</dt><dd className="mt-0.5 dark:text-gray-200">{formatDate(surat.approved_at)}</dd></div></dl>
-                <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => open(surat)}><Eye className="h-4 w-4" /><span className="sr-only">Lihat</span></Button>{surat.jenis_surat === "domisili" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" onClick={() => downloadDomisiliPdf(surat)}><Download className="h-4 w-4" /></Button>}{surat.jenis_surat === "pengantar" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" onClick={() => downloadPengantarPdf(surat)}><Download className="h-4 w-4" /></Button>}{surat.jenis_surat === "kematian" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" onClick={() => downloadKematianPdf(surat)}><Download className="h-4 w-4" /></Button>}{surat.jenis_surat === "pindah" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" onClick={() => downloadPindahPdf(surat)}><Download className="h-4 w-4" /></Button>}{surat.status === "menunggu" && <Button size="sm" variant="outline" onClick={() => open(surat, true)}><Pencil className="h-4 w-4" /></Button>}{surat.status === "menunggu" && <><Button size="sm" onClick={() => updateStatus(surat, "disetujui")}><Check className="h-4 w-4" /></Button><Button size="sm" variant="danger" onClick={() => updateStatus(surat, "ditolak")}><X className="h-4 w-4" /></Button></>}</div>
+                <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => open(surat)}><Eye className="h-4 w-4" /><span className="sr-only">Lihat</span></Button>{surat.jenis_surat === "domisili" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" onClick={() => downloadDomisiliPdf(surat)}><Download className="h-4 w-4" /></Button>}{surat.jenis_surat === "pengantar" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" onClick={() => downloadPengantarPdf(surat)}><Download className="h-4 w-4" /></Button>}{surat.jenis_surat === "keterangan" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF surat keterangan" onClick={() => downloadKeteranganPdf(surat)}><Download className="h-4 w-4" /></Button>}{surat.jenis_surat === "kematian" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" onClick={() => downloadKematianPdf(surat)}><Download className="h-4 w-4" /></Button>}{surat.jenis_surat === "pindah" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" onClick={() => downloadPindahPdf(surat)}><Download className="h-4 w-4" /></Button>}{surat.status === "menunggu" && <Button size="sm" variant="outline" onClick={() => open(surat, true)}><Pencil className="h-4 w-4" /></Button>}{surat.status === "menunggu" && <><Button size="sm" onClick={() => updateStatus(surat, "disetujui")}><Check className="h-4 w-4" /></Button><Button size="sm" variant="danger" onClick={() => updateStatus(surat, "ditolak")}><X className="h-4 w-4" /></Button></>}</div>
               </article>)}
             </div>
             <table className="hidden w-full text-sm md:table">
@@ -351,6 +430,7 @@ export default function SuratAdminPage() {
                     <Button size="sm" variant="outline" onClick={() => open(surat)}><Eye className="h-4 w-4" /></Button>
                     {surat.jenis_surat === "domisili" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" aria-label="Unduh PDF surat domisili" onClick={() => downloadDomisiliPdf(surat)}><Download className="h-4 w-4" /></Button>}
                     {surat.jenis_surat === "pengantar" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" aria-label="Unduh PDF surat pengantar" onClick={() => downloadPengantarPdf(surat)}><Download className="h-4 w-4" /></Button>}
+                    {surat.jenis_surat === "keterangan" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" aria-label="Unduh PDF surat keterangan" onClick={() => downloadKeteranganPdf(surat)}><Download className="h-4 w-4" /></Button>}
                     {surat.jenis_surat === "kematian" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" aria-label="Unduh PDF surat kematian" onClick={() => downloadKematianPdf(surat)}><Download className="h-4 w-4" /></Button>}
                     {surat.jenis_surat === "pindah" && surat.status === "disetujui" && <Button size="sm" variant="outline" title="Unduh PDF" aria-label="Unduh PDF surat pindah" onClick={() => downloadPindahPdf(surat)}><Download className="h-4 w-4" /></Button>}
                     {surat.status === "menunggu" && <Button size="sm" variant="outline" onClick={() => open(surat, true)}><Pencil className="h-4 w-4" /></Button>}

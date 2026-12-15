@@ -18,16 +18,16 @@ func NewSuratService(repo *repositories.SuratRepository) *SuratService {
 	return &SuratService{repo: repo}
 }
 func validJenis(v string) bool {
-	return v == models.SuratPengantar || v == models.SuratDomisili || v == models.SuratKematian || v == models.SuratPindah
+	return v == models.SuratPengantar || v == models.SuratKeterangan || v == models.SuratDomisili || v == models.SuratKematian || v == models.SuratPindah
 }
 func nomorPrefix(jenis string) string {
-	return map[string]string{models.SuratPengantar: "PGR", models.SuratDomisili: "DOM", models.SuratKematian: "KMT", models.SuratPindah: "PND"}[jenis]
+	return map[string]string{models.SuratPengantar: "PGR", models.SuratKeterangan: "SK", models.SuratDomisili: "DOM", models.SuratKematian: "KMT", models.SuratPindah: "PND"}[jenis]
 }
 func formatNomorSurat(jenis, existing string) string {
 	if unified := regexp.MustCompile(`^([0-9]+)/([A-Z]+)/RT\. 06/IX/([0-9]+)$`).FindStringSubmatch(existing); len(unified) == 4 {
 		return fmt.Sprintf("%04s/%s/RT. 06/IX/%s", unified[1], unified[2], unified[3])
 	}
-	pattern := regexp.MustCompile(`(?:PGR|KMT|DOM|PND)?/?(?:RT\. 06/IX/)?([0-9]{1,})/(?:SP/RT\. 06/IX/)?([0-9]{4})$`)
+	pattern := regexp.MustCompile(`(?:PGR|SK|KMT|DOM|PND)?/?(?:RT\. 06/IX/)?([0-9]{1,})/(?:SP/RT\. 06/IX/)?([0-9]{4})$`)
 	match := pattern.FindStringSubmatch(existing)
 	if len(match) != 3 {
 		return ""
@@ -43,6 +43,8 @@ func formatNomorSurat(jenis, existing string) string {
 		return fmt.Sprintf("%s/SP/RT. 06/IX/%s", sequenceText, match[2])
 	case models.SuratKematian:
 		prefix = "KMT"
+	case models.SuratKeterangan:
+		prefix = "SK"
 	case models.SuratDomisili:
 		prefix = "DOM"
 	case models.SuratPindah:
@@ -53,7 +55,7 @@ func formatNomorSurat(jenis, existing string) string {
 	return fmt.Sprintf("%s/%s/RT. 06/IX/%s", sequenceText, prefix, match[2])
 }
 func validateDomisiliDetails(jenis string, details map[string]interface{}) error {
-	if jenis != models.SuratDomisili && jenis != models.SuratPengantar || details == nil {
+	if jenis != models.SuratDomisili && jenis != models.SuratPengantar && jenis != models.SuratKeterangan || details == nil {
 		return nil
 	}
 	allowed := map[string]map[string]bool{
@@ -70,12 +72,30 @@ func validateDomisiliDetails(jenis string, details map[string]interface{}) error
 	}
 	return nil
 }
+func validateKeterangan(req models.CreateSuratRequest) error {
+	if req.JenisSurat != models.SuratKeterangan {
+		return nil
+	}
+	if strings.TrimSpace(req.NIK) == "" || strings.TrimSpace(req.Alamat) == "" || strings.TrimSpace(req.Keperluan) == "" {
+		return errors.New("NIK, alamat, dan keperluan wajib diisi untuk surat keterangan")
+	}
+	for _, key := range []string{"tempat_lahir", "tanggal_lahir", "jenis_kelamin", "agama", "kewarganegaraan", "pekerjaan", "hal_yang_diterangkan"} {
+		value, ok := req.DetailData[key].(string)
+		if !ok || strings.TrimSpace(value) == "" {
+			return errors.New(key + " wajib diisi untuk surat keterangan")
+		}
+	}
+	return nil
+}
 func (s *SuratService) Create(req models.CreateSuratRequest) (*models.Surat, error) {
 	req.JenisSurat = strings.ToLower(strings.TrimSpace(req.JenisSurat))
 	if !validJenis(req.JenisSurat) {
 		return nil, errors.New("jenis surat tidak valid")
 	}
 	if err := validateDomisiliDetails(req.JenisSurat, req.DetailData); err != nil {
+		return nil, err
+	}
+	if err := validateKeterangan(req); err != nil {
 		return nil, err
 	}
 	delete(req.DetailData, "nomor_surat")
@@ -123,6 +143,9 @@ func (s *SuratService) Update(id uuid.UUID, req models.CreateSuratRequest) (*mod
 		delete(req.DetailData, "nomor_pengesahan_desa")
 		row.DetailData = req.DetailData
 	}
+	if err := validateKeterangan(models.CreateSuratRequest{JenisSurat: row.JenisSurat, NIK: row.NIK, Alamat: row.Alamat, Keperluan: row.Keperluan, DetailData: row.DetailData}); err != nil {
+		return nil, err
+	}
 	if req.Lampiran != "" {
 		row.Lampiran = req.Lampiran
 	}
@@ -142,6 +165,9 @@ func (s *SuratService) UpdateStatus(id uuid.UUID, req models.UpdateSuratStatusRe
 	row.Status = req.Status
 	row.CatatanAdmin = req.CatatanAdmin
 	if req.Status == models.SuratStatusDisetujui {
+		if err := validateKeterangan(models.CreateSuratRequest{JenisSurat: row.JenisSurat, NIK: row.NIK, Alamat: row.Alamat, Keperluan: row.Keperluan, DetailData: row.DetailData}); err != nil {
+			return nil, err
+		}
 		now := time.Now()
 		row.ApprovedAt = &now
 		if normalized := formatNomorSurat(row.JenisSurat, row.NomorSurat); normalized != "" {
@@ -159,6 +185,8 @@ func (s *SuratService) UpdateStatus(id uuid.UUID, req models.UpdateSuratStatusRe
 				row.NomorSurat = fmt.Sprintf("%04d/DOM/RT. 06/IX/%d", sequence, now.Year())
 			} else if row.JenisSurat == models.SuratPindah {
 				row.NomorSurat = fmt.Sprintf("%04d/PND/RT. 06/IX/%d", sequence, now.Year())
+			} else if row.JenisSurat == models.SuratKeterangan {
+				row.NomorSurat = fmt.Sprintf("%04d/SK/RT. 06/IX/%d", sequence, now.Year())
 			} else {
 				row.NomorSurat = fmt.Sprintf("%s/%04d/%d", nomorPrefix(row.JenisSurat), sequence, now.Year())
 			}

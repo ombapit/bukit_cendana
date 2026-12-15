@@ -7,6 +7,7 @@ import (
 
 const (
 	SuratPengantar       = "pengantar"
+	SuratKeterangan      = "keterangan"
 	SuratDomisili        = "domisili"
 	SuratKematian        = "kematian"
 	SuratPindah          = "pindah"

@@ -70,66 +70,77 @@ export async function printPaymentReceipt(receiptInput: PaymentReceipt | Promise
 
   try {
     const receipt = await receiptInput;
-    const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a5" });
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
     const width = doc.internal.pageSize.getWidth();
     const [leftLogo, rightLogo] = await Promise.all([
       loadLogo("/logo-surat.png"),
       loadLogo("/logo-kanan.png"),
     ]);
 
-    if (leftLogo) doc.addImage(leftLogo, "PNG", 18, 10, 17, 17);
-    if (rightLogo) doc.addImage(rightLogo, "PNG", width - 35, 10, 17, 17);
-    doc.setTextColor(25, 36, 52);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
-    doc.text("PERUMAHAN CITRA INDAH CITY", width / 2, 14, { align: "center" });
-    doc.text("CLUSTER MANDIRI BUKIT CENDANA", width / 2, 19, { align: "center" });
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.text("RT 006 / RW IX - DESA SUKAMAJU - JONGGOL, BOGOR", width / 2, 24, { align: "center" });
-    doc.setDrawColor(80, 90, 105);
-    doc.line(17, 31, width - 17, 31);
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.text(`KUITANSI PEMBAYARAN ${receipt.type.toUpperCase()}`, width / 2, 41, { align: "center" });
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8);
-    doc.text(receipt.periodCount && receipt.periodCount > 1
-      ? `ID Referensi: ${receipt.id} (${receipt.periodCount} bulan)`
-      : `ID Transaksi: ${receipt.id}`, width / 2, 47, { align: "center" });
-
-    let y = 58;
-    const field = (label: string, value: string) => {
+    const drawReceipt = (top: number) => {
+      if (leftLogo) doc.addImage(leftLogo, "PNG", 18, top + 8, 15, 15);
+      if (rightLogo) doc.addImage(rightLogo, "PNG", width - 33, top + 8, 15, 15);
+      doc.setTextColor(25, 36, 52);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10.5);
+      doc.text("PERUMAHAN CITRA INDAH CITY", width / 2, top + 11, { align: "center" });
+      doc.text("CLUSTER MANDIRI BUKIT CENDANA", width / 2, top + 16, { align: "center" });
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.text(label, 23, y);
-      doc.text(":", 62, y);
-      const lines = doc.splitTextToSize(value || "-", width - 90) as string[];
-      doc.text(lines, 69, y);
-      y += Math.max(9, lines.length * 5 + 4);
+      doc.setFontSize(7.5);
+      doc.text("RT 006 / RW IX - DESA SUKAMAJU - JONGGOL, BOGOR", width / 2, top + 21, { align: "center" });
+      doc.setDrawColor(80, 90, 105);
+      doc.line(18, top + 27, width - 18, top + 27);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(12);
+      doc.text(`KUITANSI PEMBAYARAN ${receipt.type.toUpperCase()}`, width / 2, top + 36, { align: "center" });
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(7.5);
+      doc.text(receipt.periodCount && receipt.periodCount > 1
+        ? `ID Referensi: ${receipt.id} (${receipt.periodCount} bulan)`
+        : `ID Transaksi: ${receipt.id}`, width / 2, top + 42, { align: "center" });
+
+      let y = top + 50;
+      const field = (label: string, value: string) => {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.text(label, 22, y);
+        doc.text(":", 64, y);
+        const maxWidth = width - 90;
+        const wrapped = doc.splitTextToSize(value || "-", maxWidth) as string[];
+        const lines = wrapped.slice(0, 2);
+        if (wrapped.length > 2) {
+          let lastLine = lines[1].trimEnd();
+          while (lastLine && doc.getTextWidth(`${lastLine}...`) > maxWidth) lastLine = lastLine.slice(0, -1);
+          lines[1] = `${lastLine.trimEnd()}...`;
+        }
+        doc.text(lines, 70, y);
+        y += lines.length > 1 ? 11 : 8;
+      };
+      field("Diterima dari", receipt.payer);
+      if (receipt.type === "IPL") field("Blok", receipt.block || "-");
+      field("Periode", formatPeriodRange(receipt.period, receipt.periodEnd));
+      field("Tanggal pembayaran", formatDate(receipt.paidAt));
+      field("Metode pembayaran", ({ cash: "Cash", transfer: "Transfer", qris: "QRIS", lainnya: "Lainnya" })[receipt.method] || "-");
+
+      const amountY = Math.max(top + 96, y + 1);
+      doc.setFillColor(242, 245, 249);
+      doc.roundedRect(18, amountY, width - 36, 14, 2, 2, "F");
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.text("Jumlah diterima", 24, amountY + 9);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13);
+      doc.text(new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(receipt.amount), width - 24, amountY + 9.5, { align: "right" });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text("Bendahara RT 006 / RW IX", width - 57, top + 125, { align: "center" });
+      doc.setFont("helvetica", "bold");
+      doc.text("( Lilik Wiyana )", width - 57, top + 137, { align: "center" });
     };
-    field("Diterima dari", receipt.payer);
-    if (receipt.type === "IPL") field("Blok", receipt.block || "-");
-    field("Periode", formatPeriodRange(receipt.period, receipt.periodEnd));
-    field("Tanggal pembayaran", formatDate(receipt.paidAt));
-    field("Metode pembayaran", ({ cash: "Cash", transfer: "Transfer", qris: "QRIS", lainnya: "Lainnya" })[receipt.method] || "-");
 
-    const amountY = Math.max(103, y + 2);
-    doc.setFillColor(242, 245, 249);
-    doc.roundedRect(18, amountY, width - 36, 16, 2, 2, "F");
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.text("Jumlah diterima", 24, amountY + 10);
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(14);
-    doc.text(new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(receipt.amount), width - 24, amountY + 11, { align: "right" });
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.text("Bendahara RT 006 / RW IX", width - 55, 129, { align: "center" });
-    doc.setFont("helvetica", "bold");
-    doc.text("( Lilik Wiyana )", width - 55, 143, { align: "center" });
+    drawReceipt(0);
 
     doc.autoPrint();
     const url = URL.createObjectURL(doc.output("blob"));
