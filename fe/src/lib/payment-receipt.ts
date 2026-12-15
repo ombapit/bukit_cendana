@@ -78,29 +78,29 @@ export async function printPaymentReceipt(receiptInput: PaymentReceipt | Promise
     ]);
 
     const drawReceipt = (top: number) => {
-      if (leftLogo) doc.addImage(leftLogo, "PNG", 18, top + 8, 15, 15);
-      if (rightLogo) doc.addImage(rightLogo, "PNG", width - 33, top + 8, 15, 15);
+      if (leftLogo) doc.addImage(leftLogo, "PNG", 18, top + 5, 15, 15);
+      if (rightLogo) doc.addImage(rightLogo, "PNG", width - 33, top + 5, 15, 15);
       doc.setTextColor(25, 36, 52);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10.5);
-      doc.text("PERUMAHAN CITRA INDAH CITY", width / 2, top + 11, { align: "center" });
-      doc.text("CLUSTER MANDIRI BUKIT CENDANA", width / 2, top + 16, { align: "center" });
+      doc.text("PERUMAHAN CITRA INDAH CITY", width / 2, top + 8, { align: "center" });
+      doc.text("CLUSTER MANDIRI BUKIT CENDANA", width / 2, top + 13, { align: "center" });
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
-      doc.text("RT 006 / RW IX - DESA SUKAMAJU - JONGGOL, BOGOR", width / 2, top + 21, { align: "center" });
+      doc.text("RT 006 / RW IX - DESA SUKAMAJU - JONGGOL, BOGOR", width / 2, top + 18, { align: "center" });
       doc.setDrawColor(80, 90, 105);
-      doc.line(18, top + 27, width - 18, top + 27);
+      doc.line(18, top + 24, width - 18, top + 24);
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(12);
-      doc.text(`KUITANSI PEMBAYARAN ${receipt.type.toUpperCase()}`, width / 2, top + 36, { align: "center" });
+      doc.text(`KUITANSI PEMBAYARAN ${receipt.type.toUpperCase()}`, width / 2, top + 33, { align: "center" });
       doc.setFont("helvetica", "normal");
       doc.setFontSize(7.5);
       doc.text(receipt.periodCount && receipt.periodCount > 1
         ? `ID Referensi: ${receipt.id} (${receipt.periodCount} bulan)`
-        : `ID Transaksi: ${receipt.id}`, width / 2, top + 42, { align: "center" });
+        : `ID Transaksi: ${receipt.id}`, width / 2, top + 39, { align: "center" });
 
-      let y = top + 50;
+      let y = top + 47;
       const field = (label: string, value: string) => {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
@@ -115,7 +115,7 @@ export async function printPaymentReceipt(receiptInput: PaymentReceipt | Promise
           lines[1] = `${lastLine.trimEnd()}...`;
         }
         doc.text(lines, 70, y);
-        y += lines.length > 1 ? 11 : 8;
+        y += lines.length > 1 ? 9 : 7.5;
       };
       field("Diterima dari", receipt.payer);
       if (receipt.type === "IPL") field("Blok", receipt.block || "-");
@@ -123,7 +123,7 @@ export async function printPaymentReceipt(receiptInput: PaymentReceipt | Promise
       field("Tanggal pembayaran", formatDate(receipt.paidAt));
       field("Metode pembayaran", ({ cash: "Cash", transfer: "Transfer", qris: "QRIS", lainnya: "Lainnya" })[receipt.method] || "-");
 
-      const amountY = Math.max(top + 96, y + 1);
+      const amountY = Math.max(top + 84, y + 1);
       doc.setFillColor(242, 245, 249);
       doc.roundedRect(18, amountY, width - 36, 14, 2, 2, "F");
       doc.setFont("helvetica", "normal");
@@ -135,9 +135,9 @@ export async function printPaymentReceipt(receiptInput: PaymentReceipt | Promise
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);
-      doc.text("Bendahara RT 006 / RW IX", width - 57, top + 125, { align: "center" });
+      doc.text("Bendahara RT 006 / RW IX", width - 57, top + 114, { align: "center" });
       doc.setFont("helvetica", "bold");
-      doc.text("( Lilik Wiyana )", width - 57, top + 137, { align: "center" });
+      doc.text("( Lilik Wiyana )", width - 57, top + 134, { align: "center" });
     };
 
     drawReceipt(0);
