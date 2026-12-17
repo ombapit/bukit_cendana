@@ -1,4 +1,5 @@
 import type { PenerimaQurban } from "@/types";
+import { embedPdfFonts } from "./pdf-fonts";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").replace("/api/v1", "");
 
@@ -113,7 +114,8 @@ function drawKupon(
 export async function generateKuponQurbanPDF(wargas: PenerimaQurban[]) {
   const { default: jsPDF } = await import("jspdf");
 
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+  await embedPdfFonts(doc);
 
   // Pre-fetch all QR images in parallel
   const qrMap = await prefetchQRCodes(wargas);

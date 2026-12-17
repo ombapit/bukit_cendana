@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, Download, Eye, FileText, Pencil, X } from "lucide-react";
 import { jsPDF } from "jspdf";
+import { embedPdfFonts } from "@/lib/pdf-fonts";
 import { suratService } from "@/lib/services";
 import type { Surat } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -99,7 +100,7 @@ function formatDate(value: unknown, _includeTime = false) {
 
 async function imageAsDataUrl(path: string) {
   try {
-    const blob = await fetch(path).then(response => response.blob());
+    const blob = await fetch(path.replace(/\.png$/, "-pdf.png")).then(response => response.blob());
     return await new Promise<string>(resolve => { const reader = new FileReader(); reader.onloadend = () => resolve(String(reader.result || "")); reader.readAsDataURL(blob); });
   } catch { return ""; }
 }
@@ -117,7 +118,8 @@ async function downloadDomisiliPdf(surat: Surat) {
   const value = (key: string) => hasValue(detail[key]) ? String(detail[key]) : "-";
   const logo = await imageAsDataUrl("/logo-surat.png"); const rightLogo = await imageAsDataUrl("/logo-kanan.png");
   const tanggalSurat = formatDate(surat.approved_at || new Date().toISOString());
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  await embedPdfFonts(doc);
   const pageWidth = doc.internal.pageSize.getWidth();
   const left = 20; const right = pageWidth - 20;
   doc.setFont("times", "normal"); doc.setTextColor(20, 20, 20);
@@ -156,7 +158,8 @@ async function downloadDomisiliPdf(surat: Surat) {
 async function downloadPengantarPdf(surat: Surat) {
   const detail = surat.detail_data || {};
   const logo = await imageAsDataUrl("/logo-surat.png"); const rightLogo = await imageAsDataUrl("/logo-kanan.png");
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  await embedPdfFonts(doc);
   const pageWidth = doc.internal.pageSize.getWidth(); const left = 20; const right = pageWidth - 20;
   doc.setFont("times", "normal"); doc.setTextColor(20, 20, 20);
   if (logo) doc.addImage(logo, "PNG", left, 13, 18, 18); if (rightLogo) doc.addImage(rightLogo, "PNG", right - 18, 13, 18, 18);
@@ -179,7 +182,8 @@ async function downloadKeteranganPdf(surat: Surat) {
   const detail = surat.detail_data || {};
   const value = (key: string) => hasValue(detail[key]) ? String(detail[key]).trim() : "-";
   const [logo, rightLogo] = await Promise.all([imageAsDataUrl("/logo-surat.png"), imageAsDataUrl("/logo-kanan.png")]);
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  await embedPdfFonts(doc);
   const width = doc.internal.pageSize.getWidth();
   const left = 20; const right = width - 20;
   doc.setTextColor(20, 20, 20);
@@ -248,7 +252,8 @@ async function downloadKematianPdf(surat: Surat) {
   const detail = surat.detail_data || {};
   const value = (key: string) => hasValue(detail[key]) ? String(detail[key]) : "-";
   const [logo, rightLogo] = await Promise.all([imageAsDataUrl("/logo-surat.png"), imageAsDataUrl("/logo-kanan.png")]);
-  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
+  await embedPdfFonts(doc);
   const pageWidth = doc.internal.pageSize.getWidth();
   const left = 20; const right = pageWidth - 20;
   doc.setFont("times", "normal"); doc.setTextColor(20, 20, 20);
@@ -313,7 +318,7 @@ async function downloadKematianPdf(surat: Surat) {
 }
 
 async function downloadPindahPdf(surat: Surat) {
-  const detail = surat.detail_data || {}; const logo = await imageAsDataUrl("/logo-surat.png"); const rightLogo = await imageAsDataUrl("/logo-kanan.png"); const doc = new jsPDF({ unit: "mm", format: "a4" }); const pageWidth = doc.internal.pageSize.getWidth(); const left = 20; const right = pageWidth - 20;
+  const detail = surat.detail_data || {}; const logo = await imageAsDataUrl("/logo-surat.png"); const rightLogo = await imageAsDataUrl("/logo-kanan.png"); const doc = new jsPDF({ unit: "mm", format: "a4", compress: true }); await embedPdfFonts(doc); const pageWidth = doc.internal.pageSize.getWidth(); const left = 20; const right = pageWidth - 20;
   doc.setFont("times", "normal"); doc.setTextColor(20, 20, 20); if (logo) { doc.addImage(logo, "PNG", left, 13, 18, 18); doc.addImage(rightLogo || logo, "PNG", right - 18, 13, 18, 18); } doc.setFont("times", "bold"); doc.setFontSize(12); doc.text("KETUA RT. 006 / RW. IX CLUSTER BUKIT CENDANA", pageWidth / 2, 16, { align: "center" }); doc.setFontSize(11); doc.text("DESA SUKAMAJU - KECAMATAN JONGGOL", pageWidth / 2, 23, { align: "center" }); doc.text("KABUPATEN BOGOR - JAWA BARAT 16830", pageWidth / 2, 30, { align: "center" }); doc.setLineWidth(0.7); doc.line(left, 38, right, 38); doc.setLineWidth(0.2); doc.line(left, 40, right, 40); doc.setFontSize(14); drawPdfTitle(doc, "SURAT KETERANGAN PINDAH", pageWidth / 2, 52); doc.setFont("times", "normal"); doc.setFontSize(10); doc.text(`No. ${surat.nomor_surat || "-"}`, pageWidth / 2, 59, { align: "center" });
   let y = 70; doc.setFontSize(12); doc.text("Yang bertanda tangan di bawah ini menerangkan bahwa:", left, y); y += 8; const rows: Array<[string, string]> = [["Nama Pemohon", surat.nama_pemohon], ["NIK", surat.nik || "-"], ["Alamat Asal", surat.alamat || "-"], ["Alamat Tujuan", String(detail.alamat_tujuan ?? "-")], ["Alasan Pindah", String(detail.alasan_pindah ?? "-")], ["Jumlah Anggota Keluarga", String(detail.jumlah_anggota ?? "-")], ["Tanggal Pindah", formatDate(detail.tanggal_pindah)]]; rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, left, y); doc.setFont("times", "normal"); doc.text(":", left + 55, y); const lines = doc.splitTextToSize(content, right - left - 61); doc.text(lines, left + 60, y); y += Math.max(6.5, lines.length * 5 + 1); });
   if (hasValue(surat.keterangan)) { const noteLines = doc.splitTextToSize(`Keterangan tambahan: ${surat.keterangan?.trim()}`, right - left) as string[]; y += 4; doc.text(noteLines, left, y); y += noteLines.length * 5; }

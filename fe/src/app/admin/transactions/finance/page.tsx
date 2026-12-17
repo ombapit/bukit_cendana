@@ -5,6 +5,7 @@ import { financeService } from "@/lib/services";
 import { exportXLS } from "@/lib/export";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { embedPdfFonts } from "@/lib/pdf-fonts";
 import { Button } from "@/components/ui/button";
 import { SkeletonTable } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
@@ -66,7 +67,7 @@ function currentMonthStr(): string {
 
 async function imageAsDataUrl(path: string): Promise<string> {
   try {
-    const blob = await fetch(path).then((response) => response.blob());
+    const blob = await fetch(path.replace(/\.png$/, "-pdf.png")).then((response) => response.blob());
     return await new Promise<string>((resolve) => {
       const reader = new FileReader();
       reader.onloadend = () => resolve(String(reader.result || ""));
@@ -318,7 +319,8 @@ export default function FinancePage() {
       const saldoAkhirIPL = saldoAwalPerSumber.ipl + saldoIPL;
       const saldoAkhirLapak = saldoAwalPerSumber.lapak + saldoLapak;
 
-      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+      await embedPdfFonts(doc);
       const pageWidth = doc.internal.pageSize.getWidth();
       const money = (value: number) => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 }).format(value);
       const [logo, rightLogo] = await Promise.all([imageAsDataUrl("/logo-surat.png"), imageAsDataUrl("/logo-kanan.png")]);
@@ -348,7 +350,7 @@ export default function FinancePage() {
       autoTable(doc, {
         startY: y,
         theme: "grid",
-        styles: { fontSize: 8.5, cellPadding: 2.2, overflow: "linebreak", valign: "middle" },
+        styles: { font: "NotoSans", fontSize: 8.5, cellPadding: 2.2, overflow: "linebreak", valign: "middle" },
         headStyles: { fillColor: [31, 78, 121], textColor: 255, halign: "center" },
         columnStyles: {
           0: { cellWidth: 12, halign: "center" },

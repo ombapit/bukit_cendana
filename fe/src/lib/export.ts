@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import ExcelJS from "exceljs";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { embedPdfFonts } from "./pdf-fonts";
 
 export function exportXLS(filename: string, sheetName: string, rows: Record<string, unknown>[]) {
   const ws = XLSX.utils.json_to_sheet(rows);
@@ -160,8 +161,10 @@ export async function exportWargaPDF(rows: {
   const doc = new jsPDF({
     orientation: 'portrait', // Ganti jadi portrait (tegak)
     unit: 'mm',
-    format: 'a4'
+    format: 'a4',
+    compress: true
   });
+  await embedPdfFonts(doc);
 
   const reportDate = customDate || new Date();
 
@@ -262,6 +265,7 @@ export async function exportWargaPDF(rows: {
     ]),
     theme: 'grid',
     styles: {
+      font: "NotoSans",
       fontSize: 8,
       cellPadding: 2,
     },

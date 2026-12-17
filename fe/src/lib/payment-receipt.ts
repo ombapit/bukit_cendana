@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { embedPdfFonts } from "./pdf-fonts";
 
 export type PaymentReceipt = {
   id: string;
@@ -45,7 +46,7 @@ function formatDate(value: string): string {
 
 async function loadLogo(path: string): Promise<string | null> {
   try {
-    const response = await fetch(path);
+    const response = await fetch(path.replace(/\.png$/, "-pdf.png"));
     if (!response.ok) return null;
     const blob = await response.blob();
     return await new Promise<string>((resolve, reject) => {
@@ -70,7 +71,8 @@ export async function printPaymentReceipt(receiptInput: PaymentReceipt | Promise
 
   try {
     const receipt = await receiptInput;
-    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
+    await embedPdfFonts(doc);
     const width = doc.internal.pageSize.getWidth();
     const [leftLogo, rightLogo] = await Promise.all([
       loadLogo("/logo-surat.png"),
