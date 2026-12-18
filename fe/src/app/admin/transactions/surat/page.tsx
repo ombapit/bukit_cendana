@@ -156,8 +156,9 @@ async function downloadDomisiliPdf(surat: Surat) {
   doc.setFont("times", "bold"); doc.setFontSize(14); drawPdfTitle(doc, "SURAT KETERANGAN DOMISILI", pageWidth / 2, 51);
   doc.setFont("times", "normal"); doc.setFontSize(10); doc.text(`Nomor: ${surat.nomor_surat || "-"}`, pageWidth / 2, 57, { align: "center" });
   let y = 66; doc.setFontSize(12); doc.text("Yang bertanda tangan di bawah ini menerangkan bahwa:", left, y); y += 7;
+  const labelX = left; const colonX = left + 54; const valueX = left + 59;
   const rows: Array<[string, string]> = [["Nama", surat.nama_pemohon], ["Jenis Kelamin", value("jenis_kelamin")], ["NIK", surat.nik || "-"], ["Tempat, Tanggal Lahir", `${value("tempat_lahir")}, ${formatDate(detail.tanggal_lahir)}`], ["Agama", value("agama")], ["Status Perkawinan", value("status_perkawinan")], ["Pekerjaan", value("pekerjaan")], ["Kewarganegaraan", value("kewarganegaraan")], ["Alamat Pemohon", surat.alamat || "-"]];
-  rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, left, y); doc.setFont("times", "normal"); doc.text(":", left + 48, y); const lines = doc.splitTextToSize(content, right - left - 54); doc.text(lines, left + 53, y); y += Math.max(6, lines.length * 5); });
+  rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, labelX, y); doc.setFont("times", "normal"); doc.text(":", colonX, y); const lines = doc.splitTextToSize(content, right - valueX); doc.text(lines, valueX, y); y += Math.max(6, lines.length * 5); });
   const addParagraph = (content: string) => { const lines = doc.splitTextToSize(content, right - left) as string[]; doc.text(lines, left, y); y += lines.length * 4.5 + 3; };
   y += 2;
   const residenceDetails = [
@@ -195,8 +196,9 @@ async function downloadPengantarPdf(surat: Surat) {
   doc.setFontSize(14); drawPdfTitle(doc, "SURAT PENGANTAR", pageWidth / 2, 52);
   doc.setFont("times", "normal"); doc.setFontSize(10); doc.text(`No. ${surat.nomor_surat || "-"}`, pageWidth / 2, 59, { align: "center" });
   let y = 70; doc.setFontSize(12); doc.text("Yang bertanda tangan di bawah ini, Ketua RT. 006 / RW. IX Cluster Bukit Cendana,", left, y); y += 7; doc.text("menerangkan bahwa:", left, y); y += 8;
+  const labelX = left; const colonX = left + 53; const valueX = left + 58;
   const rows: Array<[string, string]> = [["Nama", surat.nama_pemohon], ["Tempat/Tgl. Lahir", `${String(detail.tempat_lahir ?? "-")}, ${formatDate(detail.tanggal_lahir)}`], ["Jenis Kelamin", String(detail.jenis_kelamin ?? "-")], ["No. KTP/NIK", surat.nik || "-"], ["Agama", String(detail.agama ?? "-")], ["Kewarganegaraan", String(detail.kewarganegaraan ?? "-")], ["Pekerjaan", String(detail.pekerjaan ?? "-")], ["Alamat", surat.alamat || "-"]];
-  rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, left, y); doc.setFont("times", "normal"); doc.text(":", left + 35, y); const lines = doc.splitTextToSize(content, right - left - 41); doc.text(lines, left + 40, y); y += Math.max(6.5, lines.length * 5 + 1); });
+  rows.forEach(([label, content]) => { doc.setFont("times", "bold"); doc.text(label, labelX, y); doc.setFont("times", "normal"); doc.text(":", colonX, y); const lines = doc.splitTextToSize(content, right - valueX); doc.text(lines, valueX, y); y += Math.max(6.5, lines.length * 5 + 1); });
   y += 4; const body = `Surat pengantar ini dibuat untuk keperluan ${surat.keperluan || "-"}.`; const bodyLines = doc.splitTextToSize(body, right - left); doc.text(bodyLines, left, y); y += bodyLines.length * 5 + 5;
   const closing = doc.splitTextToSize("Demikian surat pengantar ini dibuat untuk dapat dipergunakan sebagaimana mestinya.", right - left); doc.text(closing, left, y); y += closing.length * 5 + 8;
   const signY = y; doc.setFont("times", "normal"); doc.text("Ketua RW. IX", left + 30, signY + 3, { align: "center" }); doc.text("Ketua RT. 006", right - 30, signY + 3, { align: "center" }); doc.text("Sukamaju, ____________________", right, signY - 4, { align: "right" }); doc.setFont("times", "bold"); doc.text("( Nur Hadi S S.pd. )", left + 30, signY + 25, { align: "center" }); doc.text("( Harsono Tri Atmodjo )", right - 30, signY + 25, { align: "center" });
