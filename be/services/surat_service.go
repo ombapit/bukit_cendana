@@ -23,36 +23,55 @@ func validJenis(v string) bool {
 func nomorPrefix(jenis string) string {
 	return map[string]string{models.SuratPengantar: "PGR", models.SuratKeterangan: "SK", models.SuratDomisili: "DOM", models.SuratKematian: "KMT", models.SuratPindah: "PND"}[jenis]
 }
-func formatNomorSurat(jenis, existing string) string {
-	if unified := regexp.MustCompile(`^([0-9]+)/([A-Z]+)/RT\. 06/IX/([0-9]+)$`).FindStringSubmatch(existing); len(unified) == 4 {
-		return fmt.Sprintf("%04s/%s/RT. 06/IX/%s", unified[1], unified[2], unified[3])
+
+var romanMonths = []string{"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"}
+
+func suratPrefix(jenis string) string {
+	if jenis == models.SuratPengantar {
+		return "SP"
 	}
-	pattern := regexp.MustCompile(`(?:PGR|SK|KMT|DOM|PND)?/?(?:RT\. 06/IX/)?([0-9]{1,})/(?:SP/RT\. 06/IX/)?([0-9]{4})$`)
-	match := pattern.FindStringSubmatch(existing)
-	if len(match) != 3 {
+	return map[string]string{models.SuratKeterangan: "SK", models.SuratDomisili: "DOM", models.SuratKematian: "KMT", models.SuratPindah: "PND"}[jenis]
+}
+
+func buildNomorSurat(jenis string, sequence, year, month int) string {
+	if suratPrefix(jenis) == "" || month < 1 || month > 12 {
 		return ""
 	}
-	sequence, err := strconv.Atoi(match[1])
+	return fmt.Sprintf("%04d/%s/RT. 06/09/%s/%d", sequence, suratPrefix(jenis), romanMonths[month-1], year)
+}
+
+func formatNomorSurat(jenis, existing string, approvedAt time.Time) string {
+	match := regexp.MustCompile(`^([0-9]+)/(SP|SK|DOM|KMT|PND)/RT\. 06/(?:IX|009|09)(?:/([IVX]+))?/([0-9]{4})$`).FindStringSubmatch(existing)
+	if len(match) == 5 {
+		sequence, err := strconv.Atoi(match[1])
+		if err != nil || match[2] != suratPrefix(jenis) {
+			return ""
+		}
+		year, err := strconv.Atoi(match[4])
+		if err != nil {
+			return ""
+		}
+		month := approvedAt.Month()
+		for index, roman := range romanMonths {
+			if match[3] == roman {
+				month = time.Month(index + 1)
+			}
+		}
+		return buildNomorSurat(jenis, sequence, year, int(month))
+	}
+	legacy := regexp.MustCompile(`^(?:PGR|SK|KMT|DOM|PND)?/?(?:RT\. 06/(?:IX|009)/)?([0-9]+)/(?:SP/RT\. 06/(?:IX|009)/)?([0-9]{4})$`).FindStringSubmatch(existing)
+	if len(legacy) != 3 {
+		return ""
+	}
+	sequence, err := strconv.Atoi(legacy[1])
 	if err != nil {
 		return ""
 	}
-	sequenceText := fmt.Sprintf("%04d", sequence)
-	var prefix string
-	switch jenis {
-	case models.SuratPengantar:
-		return fmt.Sprintf("%s/SP/RT. 06/IX/%s", sequenceText, match[2])
-	case models.SuratKematian:
-		prefix = "KMT"
-	case models.SuratKeterangan:
-		prefix = "SK"
-	case models.SuratDomisili:
-		prefix = "DOM"
-	case models.SuratPindah:
-		prefix = "PND"
-	default:
+	year, err := strconv.Atoi(legacy[2])
+	if err != nil {
 		return ""
 	}
-	return fmt.Sprintf("%s/%s/RT. 06/IX/%s", sequenceText, prefix, match[2])
+	return buildNomorSurat(jenis, sequence, year, int(approvedAt.Month()))
 }
 func validateDomisiliDetails(jenis string, details map[string]interface{}) error {
 	if jenis != models.SuratDomisili && jenis != models.SuratPengantar && jenis != models.SuratKeterangan || details == nil {
@@ -170,26 +189,14 @@ func (s *SuratService) UpdateStatus(id uuid.UUID, req models.UpdateSuratStatusRe
 		}
 		now := time.Now()
 		row.ApprovedAt = &now
-		if normalized := formatNomorSurat(row.JenisSurat, row.NomorSurat); normalized != "" {
+		if normalized := formatNomorSurat(row.JenisSurat, row.NomorSurat, now); normalized != "" {
 			row.NomorSurat = normalized
 		} else {
 			sequence, err := s.repo.NextNomor(row.JenisSurat, now.Year())
 			if err != nil {
 				return nil, err
 			}
-			if row.JenisSurat == models.SuratPengantar {
-				row.NomorSurat = fmt.Sprintf("%04d/SP/RT. 06/IX/%d", sequence, now.Year())
-			} else if row.JenisSurat == models.SuratKematian {
-				row.NomorSurat = fmt.Sprintf("%04d/KMT/RT. 06/IX/%d", sequence, now.Year())
-			} else if row.JenisSurat == models.SuratDomisili {
-				row.NomorSurat = fmt.Sprintf("%04d/DOM/RT. 06/IX/%d", sequence, now.Year())
-			} else if row.JenisSurat == models.SuratPindah {
-				row.NomorSurat = fmt.Sprintf("%04d/PND/RT. 06/IX/%d", sequence, now.Year())
-			} else if row.JenisSurat == models.SuratKeterangan {
-				row.NomorSurat = fmt.Sprintf("%04d/SK/RT. 06/IX/%d", sequence, now.Year())
-			} else {
-				row.NomorSurat = fmt.Sprintf("%s/%04d/%d", nomorPrefix(row.JenisSurat), sequence, now.Year())
-			}
+			row.NomorSurat = buildNomorSurat(row.JenisSurat, sequence, now.Year(), int(now.Month()))
 		}
 	} else {
 		row.ApprovedAt = nil

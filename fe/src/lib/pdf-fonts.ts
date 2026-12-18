@@ -2,6 +2,8 @@ import type { jsPDF } from "jspdf";
 
 let regularFont: Promise<string> | undefined;
 let boldFont: Promise<string> | undefined;
+let serifRegularFont: Promise<string> | undefined;
+let serifBoldFont: Promise<string> | undefined;
 
 async function loadFont(path: string): Promise<string> {
   const response = await fetch(path);
@@ -27,4 +29,18 @@ export async function embedPdfFonts(doc: jsPDF): Promise<void> {
   doc.setFont = ((family?: string, style?: string, weight?: string | number) =>
     setFont(family === "helvetica" || family === "times" ? "NotoSans" : family || "NotoSans", style, weight)) as typeof doc.setFont;
   doc.setFont("NotoSans", "normal");
+}
+
+export async function embedPdfSerif(doc: jsPDF): Promise<void> {
+  serifRegularFont ??= loadFont("/fonts/noto-serif/NotoSerif-Regular.ttf").catch(error => { serifRegularFont = undefined; throw error; });
+  serifBoldFont ??= loadFont("/fonts/noto-serif/NotoSerif-Bold.ttf").catch(error => { serifBoldFont = undefined; throw error; });
+  const [regular, bold] = await Promise.all([serifRegularFont, serifBoldFont]);
+  doc.addFileToVFS("NotoSerif-Regular.ttf", regular);
+  doc.addFont("NotoSerif-Regular.ttf", "NotoSerif", "normal");
+  doc.addFileToVFS("NotoSerif-Bold.ttf", bold);
+  doc.addFont("NotoSerif-Bold.ttf", "NotoSerif", "bold");
+  const setFont = doc.setFont.bind(doc);
+  doc.setFont = ((family?: string, style?: string, weight?: string | number) =>
+    setFont(family === "times" || family === "helvetica" ? "NotoSerif" : family || "NotoSerif", style, weight)) as typeof doc.setFont;
+  doc.setFont("NotoSerif", "normal");
 }
